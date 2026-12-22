@@ -20,6 +20,9 @@ final class SessionModel: ObservableObject {
         case closed     // the host left
     }
 
+    /// What to tell the person about the other phone.
+    enum Range: Equatable { case good, weak, lost, away }
+
     @Published var saved: SavedRoom
     @Published var draft = ""
     @Published var taps = true
@@ -35,6 +38,7 @@ final class SessionModel: ObservableObject {
     @Published private(set) var problem: String?
     /// True after a while without finding anyone.
     @Published private(set) var stillLooking = false
+    @Published private(set) var range = Range.good
 
     var hosting: Bool { saved.hosting }
 
@@ -49,15 +53,21 @@ final class SessionModel: ObservableObject {
     private var retryAt: Int?
     private var lookingSince = 0
     private var pausedAt: Int?
+    private var lostAt: Int?
+    private var strength: Double?
+    private var weak = false
+    private var measureAt = 0
     private let clock: () -> Int
     private let remember: (SavedRoom) -> Void
     private let onIncoming: () -> Void
+    private let onRange: (Bool) -> Void
 
     init(saved: SavedRoom = SavedRoom(), remember: @escaping (SavedRoom) -> Void = { _ in },
-         onIncoming: @escaping () -> Void = {}, clock: (() -> Int)? = nil) {
+         onIncoming: @escaping () -> Void = {}, onRange: @escaping (Bool) -> Void = { _ in }, clock: (() -> Int)? = nil) {
         self.saved = saved
         self.remember = remember
         self.onIncoming = onIncoming
+        self.onRange = onRange
         let epoch = ContinuousClock.now
         self.clock = clock ?? {
             let parts = epoch.duration(to: .now).components
@@ -135,6 +145,9 @@ final class SessionModel: ObservableObject {
             linkedAt = now
             freshLink = true
             stillLooking = false
+            lostAt = nil
+            strength = nil
+            weak = false
             if let session, session.state == .together {
                 session.resume(at: now)
                 status = .together
@@ -145,7 +158,10 @@ final class SessionModel: ObservableObject {
             // After a break the other phone may have started over. Meet again.
             if freshLink, data.first == Frame.commitment, session?.state == .together { meet(in: room, at: now) }
             receive(data, at: now)
+        case .strength(let value):
+            measured(Double(value), at: now)
         case .lost(let reason):
+            if session?.state == .together, lostAt == nil { lostAt = now }
             link = nil
             linkedAt = nil
             problem = reason
@@ -153,6 +169,33 @@ final class SessionModel: ObservableObject {
             if status != .closed { status = session?.state == .together ? .reconnecting : .waiting }
         }
         tick()
+    }
+
+    /// Smooth the readings, because one turn of the body can swing them a lot.
+    private func measured(_ value: Double, at now: Int) {
+        let average = strength.map { $0 * 0.6 + value * 0.4 } ?? value
+        strength = average
+        if average <= Self.weakBelow { weak = true } else if average >= Self.strongAbove { weak = false }
+        session?.report(weak ? .weak : .good, at: now)
+    }
+
+    // Starting points for a phone in the hand. Tune them after trying real phones.
+    static let weakBelow = -88.0, strongAbove = -82.0
+
+    private func updateRange(_ now: Int) {
+        var next = Range.good
+        if status == .together || status == .reconnecting, problem == nil {
+            if session?.partnerSignal == .away { next = .away }
+            else if status == .reconnecting {
+                // Short breaks fix themselves. Say something once it lasts.
+                if let lostAt, now - lostAt >= 3_000 { next = .lost }
+            } else if weak || session?.partnerSignal == .weak { next = .weak }
+        }
+        guard next != range else { return }
+        let before = range
+        range = next
+        if taps, next == .lost { onRange(false) }
+        if taps, before == .lost, status == .together { onRange(true) }
     }
 
     private func meet(in room: Room, at now: Int) {
@@ -211,6 +254,11 @@ final class SessionModel: ObservableObject {
             if session.state == .meeting || session.state == .refused, let linkedAt, now - linkedAt >= 15_000 { connect() }
             else if let link, link.canSend, let packet = session.nextPacket(at: now) { link.send(packet) }
         }
+        if status == .together, !hosting, now >= measureAt {
+            measureAt = now + 2_000
+            link?.measure()
+        }
+        updateRange(now)
         let alone = status == .waiting || status == .reconnecting
         if alone, now - lookingSince >= 20_000 { if !stillLooking { stillLooking = true } }
         else if !alone { lookingSince = now; if stillLooking { stillLooking = false } }
@@ -290,6 +338,9 @@ final class SessionModel: ObservableObject {
         stillLooking = false
         retryAt = nil
         linkedAt = nil
+        lostAt = nil
+        weak = false
+        range = .good
         freshLink = false
         status = .starting
         notice = reason
@@ -304,16 +355,23 @@ final class SessionModel: ObservableObject {
 
     /// The system pauses Bluetooth while another app is in front.
     func paused() {
-        if room != nil, pausedAt == nil { pausedAt = clock() }
+        guard room != nil, pausedAt == nil else { return }
+        pausedAt = clock()
+        session?.report(.away, at: clock())
+        tick()
     }
 
     /// Start a clean connection. The messages and the room are still here.
     func resumed() {
         guard let since = pausedAt else { return }
         pausedAt = nil
-        guard room != nil, status != .closed, clock() - since >= 1_000 else { return }
+        guard room != nil, status != .closed else { return }
+        guard clock() - since >= 1_000 else { session?.report(.good, at: clock()); return }
         lookingSince = clock()
         connect()
-        if session?.state == .together { status = .reconnecting }
+        if session?.state == .together {
+            status = .reconnecting
+            lostAt = clock()
+        }
     }
 }

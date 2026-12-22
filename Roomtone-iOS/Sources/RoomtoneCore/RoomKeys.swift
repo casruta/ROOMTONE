@@ -11,6 +11,7 @@ enum RoomError: Error { case invalid }
 enum Frame {
     static let commitment: UInt8 = 1, hello: UInt8 = 2, enter: UInt8 = 3
     static let text: UInt8 = 4, receipt: UInt8 = 5, leave: UInt8 = 6, refused: UInt8 = 7
+    static let signal: UInt8 = 8
 }
 
 /// Fresh keys for two phones in one room. Nobody using the app has to think

@@ -1,9 +1,9 @@
 import Foundation
 
 func phone(_ name: String, _ hosting: Bool, room: String = "Blue Tent", password: String = "pine",
-           onIncoming: @escaping () -> Void = {}) -> SessionModel {
+           onIncoming: @escaping () -> Void = {}, onRange: @escaping (Bool) -> Void = { _ in }) -> SessionModel {
     let app = SessionModel(saved: SavedRoom(name: name, room: room, password: password, hosting: hosting),
-                           onIncoming: onIncoming, clock: { Air.now })
+                           onIncoming: onIncoming, onRange: onRange, clock: { Air.now })
     app.enter()
     Air.drain()
     return app
@@ -185,6 +185,60 @@ func dropouts() {
     print("PASS  Out of range, waiting messages, a stuck transfer and switching apps")
 }
 
+func range() {
+    var nudges = [Bool]()
+    let host = phone("Sana", true, onRange: { nudges.append($0) }), guest = phone("Arun", false)
+    Air.step(3_000, host, guest)
+    precondition(host.range == .good && guest.range == .good)
+    Air.rssi = 127 // no reading
+    Air.step(4_000, host, guest)
+    Air.rssi = -90
+    Air.step(2_100, host, guest)
+    precondition(guest.range == .good) // one weak reading is not enough
+    Air.step(12_000, host, guest)
+    precondition(guest.range == .weak && host.range == .weak && host.status == .together)
+    Air.rssi = -85 // in between, so nothing flickers
+    Air.step(12_000, host, guest)
+    precondition(guest.range == .weak && host.range == .weak)
+    Air.outOfRange()
+    Air.step(2_000, host)
+    precondition(host.status == .reconnecting && host.range == .good) // too soon to say
+    Air.step(1_500, host)
+    precondition(host.range == .lost && nudges == [false])
+    Air.step(20_000, host)
+    precondition(host.range == .lost && host.stillLooking)
+    Air.rssi = -60
+    Air.step(3_000, host, guest)
+    together(host, guest)
+    precondition(host.range == .good && guest.range == .good && nudges == [false, true])
+    // A short break passes without a warning.
+    Air.outOfRange()
+    Air.step(2_000, host, guest)
+    precondition(host.range == .good && nudges.count == 2)
+    // Another app or a locked screen is not the same as being out of range.
+    for (away, here) in [(guest, host), (host, guest)] {
+        away.paused()
+        Air.step(300, host, guest)
+        precondition(here.range == .away && here.status == .together)
+        Air.outOfRange()
+        Air.step(10_000, here)
+        precondition(here.status == .reconnecting && here.range == .away)
+        away.resumed()
+        Air.step(3_000, host, guest)
+        together(host, guest)
+        precondition(host.range == .good && guest.range == .good)
+        away.paused()
+        Air.step(300, host, guest)
+        precondition(here.range == .away)
+        away.resumed()
+        Air.step(300, host, guest)
+        precondition(here.range == .good && here.status == .together)
+    }
+    precondition(nudges.count == 2)
+    finish(host, guest)
+    print("PASS  Weak signal, out of range, back in range, short breaks and another app in front")
+}
+
 func restarts() {
     for hostRestarts in [true, false] {
         var host = phone("Sana", true), guest = phone("Arun", false)
@@ -286,6 +340,7 @@ meeting()
 passwords()
 chatting()
 dropouts()
+range()
 restarts()
 leaving()
 bluetooth()

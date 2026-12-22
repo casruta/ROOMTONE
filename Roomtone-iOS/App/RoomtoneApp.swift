@@ -12,6 +12,8 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var scene
     @StateObject private var model = SessionModel(saved: .load(), remember: { $0.save() }, onIncoming: {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }, onRange: { back in
+        UINotificationFeedbackGenerator().notificationOccurred(back ? .success : .warning)
     })
     @State private var help = false
 

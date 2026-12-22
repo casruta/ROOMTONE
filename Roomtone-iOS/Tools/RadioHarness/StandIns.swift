@@ -71,6 +71,7 @@ protocol CBPeripheralDelegate: AnyObject {
     func peripheral(_ device: CBPeripheral, didUpdateNotificationStateFor characteristic: CBCharacteristic, error: Error?)
     func peripheral(_ device: CBPeripheral, didUpdateValueFor characteristic: CBCharacteristic, error: Error?)
     func peripheral(_ device: CBPeripheral, didWriteValueFor characteristic: CBCharacteristic, error: Error?)
+    func peripheral(_ device: CBPeripheral, didReadRSSI RSSI: NSNumber, error: Error?)
     func peripheral(_ device: CBPeripheral, didModifyServices invalidatedServices: [CBService])
 }
 
@@ -79,7 +80,7 @@ enum Air {
     static var centrals = [CBCentralManager](), hosts = [CBPeripheralManager]()
     static var work = [() -> Void]()
     static var overflow = false
-    static var valueLimit = 20
+    static var valueLimit = 20, rssi = -60
     static var drops = 0, tx = 0, writes = 0, responses = 0, pauses = 0
     static var stall = false, bluetoothOff = false, connections = 0
     static func reset() {
@@ -87,7 +88,7 @@ enum Air {
         precondition(centrals.allSatisfy { !$0.isScanning && $0.delegate == nil })
         precondition(hosts.allSatisfy { !$0.isAdvertising && $0.delegate == nil })
         centrals = []; hosts = []; now = 0; drops = 0; tx = 0; writes = 0; responses = 0; pauses = 0
-        stall = false; bluetoothOff = false; connections = 0; overflow = false; valueLimit = 20
+        stall = false; bluetoothOff = false; connections = 0; overflow = false; valueLimit = 20; rssi = -60
     }
     /// The phones move out of range. Neither side says goodbye.
     static func outOfRange() {
@@ -226,6 +227,10 @@ class CBPeripheral {
             item.isNotifying = true
             self.delegate?.peripheral(self,didUpdateNotificationStateFor:item,error:nil)
         }
+    }
+    func readRSSI() {
+        let value = NSNumber(value: Air.rssi)
+        Air.post { self.delegate?.peripheral(self, didReadRSSI: value, error: nil) }
     }
     func maximumWriteValueLength(for kind: CBCharacteristicWriteType) -> Int { kind == .withResponse ? 512 : Air.valueLimit }
     func writeValue(_ data: Data, for item: CBCharacteristic, type: CBCharacteristicWriteType) {
