@@ -18,8 +18,9 @@ Use harmless messages. Start a metre apart with Bluetooth on and Wi-Fi and mobil
 
 ## Interruptions
 
-- [ ] Walk away until both phones say they are reconnecting. Write a message on each, then walk back. Both should arrive.
-- [ ] Switch to another app for a minute and return. Try it on each phone, and with the screen locked.
+- [ ] Walk away slowly. Both phones should warn about a weak signal, then say the other is out of range. Note roughly how far each happens and how long the app takes to notice.
+- [ ] Write a message on each phone while apart, then walk back. Both should arrive.
+- [ ] Switch to another app for a minute and return. Try it on each phone, and with the screen locked. The other phone should say you’re in another app, not out of range.
 - [ ] Turn Bluetooth off and on again.
 - [ ] Force-quit one app and rejoin. The other phone should keep its messages.
 - [ ] Leave from each phone. The other should say so.

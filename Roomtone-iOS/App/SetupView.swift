@@ -76,7 +76,7 @@ struct GuideView: View {
                 VStack(alignment: .leading, spacing: 19) {
                     item("Before you’re offline", "Install Roomtone on both iPhones. Agree on a room name, and a password if you want one.")
                     item("Start talking", "Turn on Bluetooth. One person creates the room and the other joins it. Wi-Fi and phone service can be off, even in airplane mode with Bluetooth turned back on.")
-                    item("Stay close", "Bluetooth reaches people nearby. Walls and pockets shorten the distance. If you drift apart, Roomtone reconnects when you’re close again.")
+                    item("Stay close", "Bluetooth reaches people nearby. Walls and pockets shorten the distance. Roomtone warns you when the signal gets weak, tells you when you’re out of range and reconnects when you’re close again.")
                     item("Keep the app open", "Messages arrive while Roomtone is on screen. If you switch to another app, the chat picks up when you come back.")
                     item("When you leave", "The conversation is gone from your phone once you leave the room. The room details stay for next time.")
                 }.padding(22).frame(maxWidth: 560)

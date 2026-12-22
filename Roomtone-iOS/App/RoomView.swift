@@ -11,6 +11,7 @@ struct RoomView: View {
             header
             Divider()
             conversation
+            if let warning { banner(warning) }
             if model.status != .closed && (model.partner != nil || !model.messages.isEmpty) { composer }
         }
         .padding(.horizontal, 16)
@@ -29,10 +30,41 @@ struct RoomView: View {
         case .starting: return "Starting Bluetooth…"
         case .waiting: return model.hosting ? "Waiting for someone to join" : "Looking for the room…"
         case .joining: return "Connecting…"
-        case .together: return "Connected to \(other)"
-        case .reconnecting: return "Reconnecting to \(other)…"
+        case .together:
+            if model.range == .away { return "\(other) is in another app" }
+            return model.range == .weak ? "Connected to \(other), weak signal" : "Connected to \(other)"
+        case .reconnecting:
+            switch model.range {
+            case .lost: return "\(other) is out of range"
+            case .away: return "\(other) is in another app"
+            default: return "Reconnecting to \(other)…"
+            }
         case .closed: return "Room closed"
         }
+    }
+
+    private var warning: (icon: String, text: String)? {
+        switch model.range {
+        case .good: return nil
+        case .weak: return ("exclamationmark.circle", "The signal is getting weak. Stay closer to \(other) to keep talking.")
+        case .away: return ("moon.zzz", "\(other) isn’t looking at Roomtone right now. Your messages arrive when they come back.")
+        case .lost:
+            return ("location.slash", model.stillLooking
+                ? "\(other) is still out of range. If you’re already close, check that Roomtone is open on both phones."
+                : "\(other) is out of range. Move closer together. Your messages send when you reconnect.")
+        }
+    }
+
+    private func banner(_ warning: (icon: String, text: String)) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: warning.icon).accessibilityHidden(true)
+            Text(warning.text).font(.footnote.weight(.medium)).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .foregroundStyle(model.range == .away ? Ink.text : Ink.warning)
+        .padding(12)
+        .background(Ink.soft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityElement(children: .combine)
     }
 
     private var header: some View {
@@ -40,7 +72,8 @@ struct RoomView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(room.name).font(.title3.bold()).lineLimit(1)
                 Text(headline).font(.footnote.weight(.medium))
-                    .foregroundStyle(model.status == .together ? Ink.accent : Ink.sub)
+                    .foregroundStyle(model.range == .weak || model.range == .lost ? Ink.warning
+                        : model.status == .together ? Ink.accent : Ink.sub)
             }
             Spacer(minLength: 4)
             Menu {

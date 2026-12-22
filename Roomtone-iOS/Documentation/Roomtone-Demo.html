@@ -41,6 +41,8 @@ button:disabled{opacity:.4;cursor:default}
 .head h2{margin:0;font-size:1.15rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .status{font-size:.85rem;color:var(--sub);font-weight:600}
 .status.on{color:var(--accent)}
+.status.low{color:var(--warn)}
+.banner{background:var(--soft);color:var(--warn);font-size:.87rem;font-weight:600;border-radius:14px;padding:10px 13px;margin:0 0 8px}
 .thread{flex:1;overflow:auto;padding:12px 2px;display:flex;flex-direction:column;gap:9px}
 .empty{margin:auto;text-align:center;max-width:26ch}
 .empty strong{display:block;font-size:1.3rem}
@@ -63,7 +65,7 @@ form button{background:var(--action);color:var(--on)}
 <noscript><p class="top">Turn on JavaScript to try the demo.</p></noscript>
 <script>
 'use strict';
-let near=true;
+let near=true,weak=false,walk=0;
 const phones=[];
 const tidy=s=>s.normalize('NFC').replace(/\s+/g,' ').trim();
 // Spaces, capitals, accents and punctuation in a room name don't matter.
@@ -93,6 +95,7 @@ function phone(index,start){
   const title=make('h2',titles),status=make('div',titles,'','status');status.setAttribute('role','status');
   const leave=make('button',head,'Leave');
   const thread=make('div',room,'','thread');thread.setAttribute('role','log');thread.tabIndex=0;thread.setAttribute('aria-label','Messages on phone '+(index+1));
+  const banner=make('p',room,'','banner');banner.setAttribute('role','status');
   const form=make('form',room),draft=make('input',form),send=make('button',form,'Send');
   draft.placeholder='Message';draft.setAttribute('aria-label','Message from phone '+(index+1));draft.enterKeyHint='send';draft.autocomplete='off';send.type='submit';
   for(const b of [create,join,go,leave])b.type='button';
@@ -131,8 +134,11 @@ function phone(index,start){
     if(!inside)return;
     title.textContent=s.room;
     const on=p.state==='together'&&near;
-    status.className='status'+(on?' on':'');
-    status.textContent=p.state==='waiting'?(s.hosting?'Waiting for someone to join':'Looking for the room…'):p.state==='joining'?'Connecting…':p.state==='closed'?'Room closed':(on?'Connected to ':'Reconnecting to ')+p.partner+(on?'':'…');
+    const low=p.state==='together'&&(weak||!near);
+    status.className='status'+(low?' low':on?' on':'');
+    banner.hidden=!low;
+    banner.textContent=!low?'':near?'The signal is getting weak. Stay closer to '+p.partner+' to keep talking.':p.partner+' is out of range. Move closer together. Your messages send when you reconnect.';
+    status.textContent=p.state==='waiting'?(s.hosting?'Waiting for someone to join':'Looking for the room…'):p.state==='joining'?'Connecting…':p.state==='closed'?'Room closed':on?'Connected to '+p.partner+(weak?', weak signal':''):p.partner+' is out of range';
     form.hidden=!(p.partner||p.messages.length)||p.state==='closed';
     send.disabled=p.state!=='together';
     thread.replaceChildren();
@@ -177,11 +183,15 @@ function deliver(){
   phones.forEach(p=>p.draw());
 }
 document.getElementById('move').onclick=e=>{
-  near=!near;
-  e.target.textContent=near?'Move the phones apart':'Bring the phones back';
-  document.getElementById('range').textContent=near?'The phones are close together.':'The phones are out of range. You can still write messages.';
-  phones.forEach(p=>p.draw());
-  if(near){setTimeout(deliver,700);look()}
+  const say=text=>{document.getElementById('range').textContent=text;phones.forEach(p=>p.draw())};
+  clearTimeout(walk);
+  if(near&&!weak){
+    weak=true;e.target.textContent='Bring the phones back';say('The phones are moving apart.');
+    walk=setTimeout(()=>{near=false;say('The phones are out of range. You can still write messages.')},2500);
+  }else{
+    near=true;weak=false;e.target.textContent='Move the phones apart';say('The phones are close together.');
+    setTimeout(deliver,700);look();
+  }
 };
 phone(0,{name:'Sana',room:'Blue Tent',password:'pine',hosting:true}).draw();
 phone(1,{name:'Arun',room:'blue tent',password:'pine',hosting:false}).draw();

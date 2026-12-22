@@ -8,7 +8,7 @@ Roomtone lets two people nearby talk by text when there is no internet or phone 
 
 1. **Before you’re offline,** agree on a room name and, if you like, a password. The app can share them for you and remembers them.
 2. **When you need it,** one person opens Roomtone and taps **Create room**. The other taps **Join room** and enters the same name and password.
-3. **Talk.** Messages stay on screen while the room is open. If you drift out of range, write anyway. Your messages go out when you’re close again.
+3. **Talk.** Messages stay on screen while the room is open. Roomtone warns you when the signal gets weak and tells you when you’re out of range. Keep writing if you like. Your messages go out when you’re close again.
 
 Room names are forgiving, so “Blue Tent” and “bluetent” are the same room. Passwords must match exactly. A room holds two people and stays open until someone leaves.
 

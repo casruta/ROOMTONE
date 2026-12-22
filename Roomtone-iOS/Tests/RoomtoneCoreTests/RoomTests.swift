@@ -149,6 +149,27 @@ final class RoomTests: XCTestCase {
         XCTAssertEqual(p.guest.messages.map(\.delivery), Array(repeating: .delivered, count: 5))
     }
 
+    func testSignalReports() throws {
+        let p = try together()
+        p.guest.report(.weak, at: 2_000)
+        let weak = try XCTUnwrap(p.guest.nextPacket(at: 2_000))
+        XCTAssertNil(p.guest.nextPacket(at: 3_900))
+        XCTAssertEqual(p.guest.nextPacket(at: 4_000), weak) // once more in case it was lost
+        XCTAssertNil(p.guest.nextPacket(at: 9_000))
+        XCTAssertEqual(p.host.receive(weak, at: 4_000), .nothing)
+        XCTAssertEqual(p.host.partnerSignal, .weak)
+        p.guest.report(.weak, at: 9_000)
+        XCTAssertNil(p.guest.nextPacket(at: 9_000)) // nothing new to say
+        p.guest.report(.away, at: 9_000)
+        exchange(p, from: 9_000)
+        XCTAssertEqual(p.host.partnerSignal, .away)
+        XCTAssertEqual(p.host.receive(weak, at: 11_000), .nothing) // an old report changes nothing
+        XCTAssertEqual(p.host.partnerSignal, .away)
+        p.host.resume(at: 12_000)
+        XCTAssertEqual(p.host.partnerSignal, .good)
+        XCTAssertTrue(p.host.messages.isEmpty)
+    }
+
     func testLeaving() throws {
         let p = try together()
         XCTAssertTrue(p.host.send("Unsent", at: 2_000))

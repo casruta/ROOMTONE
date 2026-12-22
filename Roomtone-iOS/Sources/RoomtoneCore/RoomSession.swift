@@ -5,6 +5,8 @@ import Foundation
 /// this carries on. Everything stays in memory.
 final class RoomSession {
     enum State { case meeting, together, refused, over }
+    /// How the other phone is doing, as far as it can tell us.
+    enum Signal: UInt8 { case good, weak, away }
     enum Event: Equatable { case nothing, entered, refused, message, left }
 
     struct Message: Equatable, Identifiable {
@@ -23,6 +25,7 @@ final class RoomSession {
     private(set) var state = State.meeting
     private(set) var partner: String?
     private(set) var messages: [Message]
+    private(set) var partnerSignal = Signal.good
     var safetyNumber: String? { state == .together ? keys?.safetyNumber : nil }
 
     private var introduction: RoomKeys.Introduction?
@@ -34,6 +37,8 @@ final class RoomSession {
     private var queue: [Int] = [], pending: Data?, lastVerified: Data?
     private var serial: UInt32 = 0, seen: UInt32 = 0
     private var offerAt = 0, retryAt = 0
+    private var reported = Signal.good, signal: Data?, signalSends = 0, signalAt = 0
+    private var signalSerial: UInt32 = 0, signalSeen: UInt32 = 0
 
     /// Messages from an earlier visit stay on screen. They are never sent again.
     init(_ room: Room, role: RoomRole, me: String, now: Int, history: [Message] = []) {
@@ -75,6 +80,20 @@ final class RoomSession {
     func resume(at now: Int) {
         offerAt = now
         retryAt = now
+        partnerSignal = .good
+        reported = .good
+        signalSends = 0
+    }
+
+    /// Let the other phone know about a weak signal, or that we are in another app.
+    func report(_ value: Signal, at now: Int) {
+        guard state == .together, value != reported, let keys else { return }
+        signalSerial += 1
+        guard let frame = try? keys.seal(Frame.signal, field: signalSerial, body: Data([value.rawValue])) else { return }
+        reported = value
+        signal = frame
+        signalSends = 2 // in case one gets lost
+        signalAt = now
     }
 
     func leave() {
@@ -157,6 +176,11 @@ final class RoomSession {
             case Frame.receipt:
                 guard field == serial, pending != nil, try keys.open(data).isEmpty else { return .nothing }
                 acknowledge(field)
+            case Frame.signal:
+                guard field > signalSeen, let raw = try keys.open(data).first, let value = Signal(rawValue: raw)
+                else { return .nothing }
+                signalSeen = field
+                partnerSignal = value
             case Frame.leave:
                 guard field == 0, try keys.open(data).isEmpty else { return .nothing }
                 state = .over
@@ -207,6 +231,11 @@ final class RoomSession {
         case .together: break
         }
         if answerDue, let answer { answerDue = false; return answer }
+        if signalSends > 0, now >= signalAt, let signal {
+            signalSends -= 1
+            signalAt = now + 2_000
+            return signal
+        }
         if receiptDue, let receipt { receiptDue = false; return receipt }
         if pending == nil, let id = queue.first, let keys,
            let text = messages.last(where: { $0.id == id })?.body {

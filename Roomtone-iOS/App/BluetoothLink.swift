@@ -8,6 +8,8 @@ final class BluetoothLink: NSObject {
     enum Event {
         case waiting, connecting, connected
         case packet(Data)
+        /// How strongly we hear the other phone. Only the guest can measure this.
+        case strength(Int)
         /// The connection ended. The text is set only if the person can fix something.
         case lost(String?)
     }
@@ -123,6 +125,10 @@ final class BluetoothLink: NSObject {
         pump()
     }
 
+    func measure() {
+        if active, linked { device?.readRSSI() }
+    }
+
     /// Give up on a connection or a transfer that has stopped moving.
     func checkProgress() {
         guard active, clock() >= deadline else { return }
@@ -227,6 +233,12 @@ extension BluetoothLink: CBPeripheralDelegate {
         guard error == nil else { lose(); return }
         writing = false
         pump()
+    }
+
+    func peripheral(_ peripheral: CBPeripheral, didReadRSSI RSSI: NSNumber, error: Error?) {
+        // 127 means that no reading was available.
+        guard active, linked, peripheral === device, error == nil, RSSI.intValue < 0 else { return }
+        event?(.strength(RSSI.intValue))
     }
 
     func peripheral(_ peripheral: CBPeripheral, didModifyServices invalidatedServices: [CBService]) {

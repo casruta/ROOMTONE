@@ -18,8 +18,9 @@ With a free Apple Account, the app stops opening after about a week and has to b
 One person chooses **Create a room**, the other **Join a room**. Both enter their own name, the room name and the password if there is one. Allow Bluetooth the first time. Wi-Fi and phone service can be off. In airplane mode, turn Bluetooth back on.
 
 - **Wrong password:** the person joining is told right away and can try again.
-- **Out of range:** both phones say they are reconnecting. Messages wait and are sent later.
-- **Another app in front:** the chat pauses and picks up when you return to Roomtone.
+- **Weak signal:** both phones show a warning before the connection drops.
+- **Out of range:** both phones say so after about three seconds without a connection, with a tap if taps are on. Messages wait and are sent later.
+- **Another app in front, or a locked phone:** the other person sees that you’re away. The chat picks up when you return to Roomtone.
 - **Leaving:** the conversation is cleared from your phone. The room details stay for next time.
 
 A message can hold about 1,000 letters, or fewer in some languages and with emoji. The menu in a room has a switch for the gentle tap on new messages. It also shows a safety number. If both phones show the same number, nobody is in between.

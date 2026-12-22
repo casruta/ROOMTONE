@@ -40,7 +40,10 @@ with sync_playwright() as play:
         host.get_by_text('<b>Yes</b>, by the fire').wait_for()
         shot('chat')
         page.get_by_role('button', name='Move the phones apart').click()
-        host.get_by_text('Reconnecting to Arun').wait_for()
+        host.get_by_text('Connected to Arun, weak signal').wait_for()
+        guest.get_by_text('The signal is getting weak.').wait_for()
+        host.get_by_text('Arun is out of range. Move closer').wait_for()
+        guest.get_by_text('Sana is out of range. Move closer').wait_for()
         host.get_by_label('Message from').fill('Save me a seat')
         host.get_by_label('Message from').press('Enter')
         page.wait_for_timeout(600)
@@ -49,6 +52,7 @@ with sync_playwright() as play:
         page.get_by_role('button', name='Bring the phones back').click()
         guest.get_by_text('Save me a seat').wait_for()
         assert host.get_by_text('Delivered', exact=True).count() == 2
+        assert host.get_by_text('out of range').count() == 0
         host.get_by_role('button', name='Leave').click()
         guest.get_by_text('Sana closed the room.').wait_for()
         host.get_by_role('button', name='Create room').wait_for()
