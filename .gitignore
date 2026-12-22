@@ -10,15 +10,11 @@
 .env.*
 
 # Build products and developer state
-out/
 .build/
 .swiftpm/
 DerivedData/
 xcuserdata/
 *.xcuserstate
-*.class
-node_modules/
 __pycache__/
 *.pyc
 .DS_Store
-scratch/

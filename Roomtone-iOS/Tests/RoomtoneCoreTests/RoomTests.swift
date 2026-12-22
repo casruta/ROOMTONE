@@ -7,8 +7,8 @@ final class RoomTests: XCTestCase {
 
     func pair(_ host: Room? = nil, _ guest: Room? = nil) throws -> Pair {
         let room = try Room("Blue Tent", password: "pine")
-        return (RoomSession(host ?? room, role: .host, me: "Sana", now: 0),
-                RoomSession(guest ?? room, role: .guest, me: "Arun", now: 0))
+        return (RoomSession(host ?? room, role: .host, me: "Sana"),
+                RoomSession(guest ?? room, role: .guest, me: "Arun"))
     }
 
     /// Pass frames both ways until neither side has anything new to say.
@@ -186,8 +186,8 @@ final class RoomTests: XCTestCase {
         let room = try Room("Blue Tent", password: "pine")
         let old = [RoomSession.Message(id: 4, sender: "Arun", body: "Earlier", mine: false, at: 0, delivery: .received),
                    RoomSession.Message(id: 5, sender: "Sana", body: "Never sent", mine: true, at: 0, delivery: .slow)]
-        let host = RoomSession(room, role: .host, me: "Sana", now: 0, history: old)
-        let guest = RoomSession(room, role: .guest, me: "Mina", now: 0)
+        let host = RoomSession(room, role: .host, me: "Sana", history: old)
+        let guest = RoomSession(room, role: .guest, me: "Mina")
         exchange((host, guest), from: 0)
         XCTAssertEqual(host.partner, "Mina")
         XCTAssertEqual(host.messages.map(\.delivery), [.received, .failed])

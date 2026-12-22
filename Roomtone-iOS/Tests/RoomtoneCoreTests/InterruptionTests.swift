@@ -18,8 +18,8 @@ final class InterruptionTests: XCTestCase {
         var total = 0
         for trial in 0..<128 {
             let room = try Room("Trial \(trial)", password: trial.isMultiple(of: 2) ? "" : "pine")
-            let people = [RoomSession(room, role: .host, me: "Left", now: 0),
-                          RoomSession(room, role: .guest, me: "Right", now: 0)]
+            let people = [RoomSession(room, role: .host, me: "Left"),
+                          RoomSession(room, role: .guest, me: "Right")]
             var sent = [[String]](repeating: [], count: 2), arrivals = [0, 0], down = 0
             var queued = [Int: [(Int, Data)]]()
             for t in stride(from: 0, through: 400_000, by: 200) {

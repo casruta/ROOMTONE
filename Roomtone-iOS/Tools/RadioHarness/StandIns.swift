@@ -81,14 +81,14 @@ enum Air {
     static var work = [() -> Void]()
     static var overflow = false
     static var valueLimit = 20, rssi = -60
-    static var drops = 0, tx = 0, writes = 0, responses = 0, pauses = 0
-    static var stall = false, bluetoothOff = false, connections = 0
+    static var drops = 0, tx = 0, responses = 0
+    static var stall = false, bluetoothOff = false
     static func reset() {
         drain()
         precondition(centrals.allSatisfy { !$0.isScanning && $0.delegate == nil })
         precondition(hosts.allSatisfy { !$0.isAdvertising && $0.delegate == nil })
-        centrals = []; hosts = []; now = 0; drops = 0; tx = 0; writes = 0; responses = 0; pauses = 0
-        stall = false; bluetoothOff = false; connections = 0; overflow = false; valueLimit = 20; rssi = -60
+        centrals = []; hosts = []; now = 0; drops = 0; tx = 0; responses = 0
+        stall = false; bluetoothOff = false; overflow = false; valueLimit = 20; rssi = -60
     }
     /// The phones move out of range. Neither side says goodbye.
     static func outOfRange() {
@@ -140,7 +140,6 @@ class CBCentralManager {
     }
     func stopScan() { isScanning = false }
     func connect(_ peripheral: CBPeripheral, options: [String: Any]?) {
-        Air.connections += 1
         precondition(!isScanning)
         linkedTo = peripheral
         Air.post { self.delegate?.centralManager(self,didConnect:peripheral) }
@@ -191,7 +190,6 @@ class CBPeripheralManager {
         precondition(data.count <= Air.valueLimit)
         Air.tx += 1
         if Air.tx % 5 == 0 {
-            Air.pauses += 1
             Air.post { self.delegate?.peripheralManagerIsReady(toUpdateSubscribers:self) }
             return false
         }
@@ -235,7 +233,6 @@ class CBPeripheral {
     func maximumWriteValueLength(for kind: CBCharacteristicWriteType) -> Int { kind == .withResponse ? 512 : Air.valueLimit }
     func writeValue(_ data: Data, for item: CBCharacteristic, type: CBCharacteristicWriteType) {
         precondition(type == .withResponse && data.count <= Air.valueLimit)
-        Air.writes += 1
         if Air.stall { return }
         Air.post {
             let request = CBATTRequest(central:self.central,characteristic:item,offset:0,value:data)

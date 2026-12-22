@@ -155,11 +155,11 @@ final class SessionModel: ObservableObject {
                 session.resume(at: now)
                 status = .together
             } else {
-                meet(in: room, at: now)
+                meet(in: room)
             }
         case .packet(let data):
             // After a break the other phone may have started over. Meet again.
-            if freshLink, data.first == Frame.commitment, session?.state == .together { meet(in: room, at: now) }
+            if freshLink, data.first == Frame.commitment, session?.state == .together { meet(in: room) }
             receive(data, at: now)
         case .strength(let value):
             measured(Double(value), at: now)
@@ -201,8 +201,8 @@ final class SessionModel: ObservableObject {
         if taps, before == .lost, status == .together { onRange(true) }
     }
 
-    private func meet(in room: Room, at now: Int) {
-        session = RoomSession(room, role: hosting ? .host : .guest, me: me, now: now, history: messages, version: revision + 1)
+    private func meet(in room: Room) {
+        session = RoomSession(room, role: hosting ? .host : .guest, me: me, history: messages, version: revision + 1)
         status = .joining
     }
 

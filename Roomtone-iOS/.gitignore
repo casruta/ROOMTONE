@@ -1,9 +1,0 @@
-.build/
-.swiftpm/
-DerivedData/
-xcuserdata/
-*.xcuserstate
-*.p12
-*.mobileprovision
-.DS_Store
-__pycache__/
