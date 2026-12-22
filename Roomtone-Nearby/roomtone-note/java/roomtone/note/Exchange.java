@@ -4,6 +4,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.util.Arrays;
+import java.util.ArrayList;
 import java.util.UUID;
 import static roomtone.note.Protocol.*;
 
@@ -23,9 +24,31 @@ final class Exchange {
     String sent,received;
     long sentUntil,receivedUntil;
     int status;
+    int seconds;
+    long lifetime(){return seconds*1000L;}
+    static final class Message {
+        final String text;
+        final boolean mine;
+        final long created,until;
+        int status;
+        Message(String text,boolean mine,long created,long until){
+            this.text=text;this.mine=mine;this.created=created;this.until=until;
+            status=mine?WAITING:NONE;
+        }
+    }
+    // Only unexpired messages belong here. The countdown starts independently on each phone.
+    final ArrayList<Message> messages=new ArrayList<>();
+    private Message latestSent;
+    private void setDelivery(int value){
+        status=value;
+        if(latestSent!=null)latestSent.status=value;
+    }
     Exchange(String code,String name,String partner,long start)throws GeneralSecurityException{
-        started=start;ends=start+TRIAL_LIMIT;
-        introduction=new Introduction(code,name,partner);
+        this(code,name,partner,start,SHORT);
+    }
+    Exchange(String code,String name,String partner,long start,int preference)throws GeneralSecurityException{
+        started=start;ends=start+TRIAL_LIMIT;seconds=preference;
+        introduction=new Introduction(code,name,partner,preference);
         mine=introduction.me;theirs=introduction.them;hello=introduction.hello.clone();
     }
     String digits(){return session==null?null:session.digits;}
@@ -44,13 +67,15 @@ final class Exchange {
     }
     boolean send(String text,long now)throws GeneralSecurityException{
         tick(now);
-        if(!ready()||status==WAITING||!validText(text)||ends-now<lifetime(text)||serial==65535)return false;
+        if(!ready()||status==WAITING||!validText(text)||ends-now<lifetime()||serial==65535)return false;
         // Use each half of the authenticated 32-bit field for a sequence number.
         // A reply can acknowledge the latest incoming note without waiting for a stand-alone receipt.
         carried=seen;
         outgoing=session.seal(NOTE,(++serial<<16)|carried,text);
         replyUntil=0;
-        sent=text;sentUntil=now+lifetime(text);repeatUntil=now+RETRY_FOR;status=WAITING;
+        sent=text;sentUntil=now+lifetime();repeatUntil=now+RETRY_FOR;
+        latestSent=new Message(text,true,now,sentUntil);
+        messages.add(latestSent);setDelivery(WAITING);
         return true;
     }
     private void markPeer(long now,boolean needsResponse){
@@ -59,7 +84,7 @@ final class Exchange {
     }
     private void confirmed(int number){
         if(number==serial&&status==WAITING){
-            status=DELIVERED;clear(outgoing);outgoing=null;
+            setDelivery(DELIVERED);clear(outgoing);outgoing=null;
             if(carried==seen)replyUntil=0;
         }
     }
@@ -68,6 +93,7 @@ final class Exchange {
         byte[] key=Arrays.copyOf(packet,INTRO_LEN);
         if(otherHello==null){
             session=introduction.accept(key);
+            seconds=Math.min(hello[0],key[0]);
             otherHello=key;introduction.close();
         }else if(!Arrays.equals(otherHello,key))return;
         if(packet.length==INTRO_LEN)return;
@@ -76,43 +102,46 @@ final class Exchange {
         if(session.open(proof).length!=0)return;
         markPeer(now,proof[0]==READY);
     }
-    void accept(byte[] packet,long now){
+    boolean accept(byte[] packet,long now){
         tick(now);
-        if(ended||packet==null||packet.length==0||packet.length>FRAME_LIMIT)return;
+        if(ended||packet==null||packet.length==0||packet.length>FRAME_LIMIT)return false;
         try{
             int kind=packet[0];
-            if(kind==HELLO){meet(packet,now);return;}
-            if(!local||session==null||packet.length<HEADER+TAG_LEN)return;
+            if(isIntroduction(kind)){meet(packet,now);return false;}
+            if(!local||session==null||packet.length<HEADER+TAG_LEN)return false;
             int field=ByteBuffer.wrap(packet,1,4).getInt();
             int number=kind==NOTE?field>>>16:field;
-            if(number<=0)return;
+            if(number<=0)return false;
             if(kind==RECEIPT){
-                if(number!=serial||status!=WAITING||packet.length!=HEADER+TAG_LEN)return;
-                if(session.open(packet).length!=0)return;
-                confirmed(number);return;
+                if(number!=serial||status!=WAITING||packet.length!=HEADER+TAG_LEN)return false;
+                if(session.open(packet).length!=0)return false;
+                confirmed(number);return false;
             }
-            if(kind!=NOTE||number<seen||packet.length==HEADER+TAG_LEN)return;
+            if(kind!=NOTE||number<seen||packet.length==HEADER+TAG_LEN)return false;
             if(number==seen){
                 // Authenticate duplicate requests by comparing with the exact previously verified frame.
                 // Repeating a receipt never changes message visibility or display time.
                 if(lastReceived!=null&&Arrays.equals(packet,lastReceived)&&now>=replyUntil+300)
                     replyUntil=now+REPLY_FOR;
-                return;
+                return false;
             }
             byte[] plain=session.open(packet);
             String body;
             try{
                 body=new String(plain,StandardCharsets.UTF_8);
-                if(!validText(body)||!Arrays.equals(plain,body.getBytes(StandardCharsets.UTF_8)))return;
+                if(!validText(body)||!Arrays.equals(plain,body.getBytes(StandardCharsets.UTF_8)))return false;
             }finally{clear(plain);}
             byte[] receipt=session.seal(RECEIPT,number,null);
             confirmed(field&65535);
             markPeer(now,false);
             clear(acknowledgment);clear(lastReceived);
             acknowledgment=receipt;lastReceived=packet.clone();replyUntil=now+REPLY_FOR;
-            seen=number;received=body;receivedUntil=now+lifetime(body);
+            seen=number;received=body;receivedUntil=Math.min(ends,now+lifetime());
+            messages.add(new Message(body,false,now,receivedUntil));
+            return true;
         }catch(GeneralSecurityException|IllegalArgumentException ignored){
-            // Ignore incomplete or unauthenticated input. Do not display it or acknowledge it.
+            // No alert or acknowledgement for invalid input.
+            return false;
         }
     }
     byte[] air(long now){
@@ -129,9 +158,10 @@ final class Exchange {
         if(ended)return;
         if(now>=deadline()){close();return;}
         if(status==WAITING&&now>=repeatUntil){
-            clear(outgoing);outgoing=null;status=UNCERTAIN;
+            clear(outgoing);outgoing=null;setDelivery(UNCERTAIN);
         }
-        if(sent!=null&&now>=sentUntil){sent=null;sentUntil=0;status=NONE;}
+        while(!messages.isEmpty()&&now>=messages.get(0).until)messages.remove(0);
+        if(sent!=null&&now>=sentUntil){latestSent=null;sent=null;sentUntil=0;status=NONE;}
         if(received!=null&&now>=receivedUntil){
             received=null;receivedUntil=0;clear(acknowledgment);clear(lastReceived);
             acknowledgment=lastReceived=null;replyUntil=0;
@@ -140,6 +170,7 @@ final class Exchange {
     void close(){
         if(ended)return;
         ended=true;local=peer=false;sent=received=null;status=NONE;
+        messages.clear();latestSent=null;seconds=SHORT;
         replyUntil=repeatUntil=showAgreementUntil=sentUntil=receivedUntil=0;
         introduction.close();if(session!=null)session.close();session=null;
         for(byte[] frame:new byte[][]{hello,otherHello,willing,agreed,outgoing,acknowledgment,lastReceived})clear(frame);

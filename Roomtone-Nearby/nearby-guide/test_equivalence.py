@@ -19,7 +19,8 @@ with sync_playwright() as play:
  p.wait_for_selector('#accept')
  p.click('#accept');p.wait_for_selector('#draft0')
  p.fill('#draft0','See you here?');p.click('#send0')
- p.wait_for_function('document.querySelector("#inText1").textContent==="See you here?"')
+ p.wait_for_selector('#thread1 .incoming')
+ assert p.text_content('#thread1 .incoming .body')=='See you here?'
  p.click('button[data-tab=signals]')
  actual=p.evaluate('''rows=>{
   const out=[];

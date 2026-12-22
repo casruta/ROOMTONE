@@ -28,7 +28,7 @@ struct Identity {
         func marker(from: String, to: String) -> UUID {
             // Keep both domain strings and the final NUL of Presence byte-for-byte
             // compatible with the Android experiments.
-            let prefix = purpose == .notes ? "Roomtone Note v2" : "roomtone presence v1"
+            let prefix = purpose == .notes ? NoteKeys.domain : "roomtone presence v1"
             let values = [prefix, code, from.lowercased(), to.lowercased()]
             let source = values.joined(separator: "\0") + (purpose == .presence ? "\0" : "")
             var b = Array(SHA256.hash(data: Data(source.utf8)).prefix(16))

@@ -145,12 +145,21 @@ rebuild();setInterval(renderSignals,70);
 
 // Independent Web Crypto implementations of the two participants. Nothing
 // crosses a network interface and no Bluetooth capability is requested.
-let people=[],peers=[],entries=[],trialId=0,started=0,verified=false;
+let people=[],peers=[],entries=[],trialId=0,started=0,verified=false,seconds=15;
+function selectTimer(value){
+ seconds=value;
+ $('short').setAttribute('aria-pressed',value===15);
+ $('long').setAttribute('aria-pressed',value===35);
+}
+$('short').onclick=()=>selectTimer(15);
+$('long').onclick=()=>selectTimer(35);
 function stopNotes(reason=''){
  ++trialId;
  for(const p of peers)p.end();
- people=[];peers=[];entries=[];started=0;verified=false;
+ people=[];peers=[];entries=[];started=0;verified=false;selectTimer(15);
+ $('short').disabled=$('long').disabled=false;
  $('chat').replaceChildren();$('chat').hidden=true;$('verify').hidden=false;
+ $('notes').classList.remove('in-room');
  for(const id of ['name0','name1','digits0','digits1','time','state'])show(id,'');
  for(const id of ['host','guest','room'])$(id).value='';
  for(const id of ['confirm0','confirm1']){$(id).disabled=false;show(id,'The numbers match')}
@@ -165,18 +174,20 @@ $('meet').onclick=async()=>{
  }
  if(!/^[0-9]{6}$/.test(code)){show('joinError','Enter six digits.');return}
  if(!globalThis.crypto?.subtle){show('joinError','Open in a browser with Web Crypto support to try Notes.');return}
- const id=++trialId;$('meet').disabled=true;
+ const id=++trialId;$('meet').disabled=$('short').disabled=$('long').disabled=true;
  try{
-  const pair=await Promise.all([Wire.create(code,a,b),Wire.create(code,b,a)]);
+  const pair=await Promise.all([Wire.create(code,a,b,seconds),Wire.create(code,b,a,35)]);
   const check=await Promise.all(pair.map((p,i)=>p.meet(pair[1-i].hello)));
   if(!active(id)){pair.forEach(p=>p.end());return}
-  if(check[0]!==check[1])throw Error();
-  peers=pair;people=[a,b];started=clock();entries=[0,1].map(()=>({sent:0,confirmed:0,received:0}));
+  if(check[0]!==check[1]||!pair.every(p=>p.seconds===seconds))throw Error();
+  peers=pair;people=[a,b];started=clock();
+  entries=[0,1].map(()=>({sent:0,confirmed:0,received:0,messages:[],taps:true}));
   for(let i=0;i<2;i++){
    show('name'+i,people[i]);show('digits'+i,check[i].slice(0,3)+' '+check[i].slice(3));
   }
   for(const key of ['host','guest','room'])$(key).value='';
   $('setup').hidden=true;$('meeting').hidden=false;
+  $('notes').classList.add('in-room');
   show('state','Both participants must confirm. End and clear if the numbers differ.');
   updateNotes();
  }catch{if(active(id))stopNotes('Couldn’t prepare the keys. Try a current browser.')}
@@ -192,17 +203,22 @@ function buildChat(){
  for(let i=0;i<2;i++){
   show('name'+i,'');show('digits'+i,'');
   const card=make('article',$('chat'));
-  make('div',card,i?'Joiner':'Host','eyebrow');
-  make('h2',card,people[i]);
-  for(const direction of ['in','out']){
-   const panel=make('div',card,'','note'+(direction==='out'?' mine':''));
-   make('div',panel,direction==='in'?people[1-i]:'You','eyebrow');
-   const body=make('p',panel,'—','',direction+'Body'+i);
-   body.dir='auto';body.setAttribute('aria-live','polite');
-   make('div',panel,'','tiny',direction+'Meta'+i);
-  }
+  const top=make('div',card,'','row'),name=make('div',top);
+  make('div',name,i?'Joiner':'Host','eyebrow');
+  make('h2',name,people[i]).dir='auto';
+  const tap=make('button',top,'Taps on','tap','tap'+i);
+  tap.setAttribute('aria-label','Arrival taps for '+people[i]);
+  tap.setAttribute('aria-pressed','true');
+  tap.onclick=()=>{
+   const e=entries[i];e.taps=!e.taps;tap.setAttribute('aria-pressed',e.taps);
+   tap.textContent=e.taps?'Taps on':'Taps off';
+  };
+  const thread=make('div',card,'','thread','thread'+i);
+  thread.setAttribute('role','log');thread.setAttribute('aria-label',people[i]+'’s messages');
+  thread.setAttribute('aria-relevant','additions');thread.tabIndex=0;
+  make('p',thread,'Send a text to '+people[1-i]+'. Each one lasts '+seconds+' seconds.','empty','empty'+i);
   const input=make('input',card,'','','draft'+i);
-  input.placeholder='Write a short note';input.autocomplete='off';input.spellcheck=false;
+  input.placeholder='Write a short text';input.autocomplete='off';input.spellcheck=false;
   input.setAttribute('aria-label','Note from '+people[i]);input.oninput=()=>{
    const e=entries[i];
    e.rejected=input.value.length>160||lengthInBytes(input.value)>160;
@@ -228,7 +244,7 @@ function buildChat(){
     const e=entries[i];e.sent=0;e.received=0;e.confirmed=0;updateNotes()
   };
  }
- show('state','Try a short note or tap a word. The newest note from each person replaces their previous one.');
+ show('state','“Tap” shows when the receiving phone would give a gentle nudge. This page stays silent.');
  updateNotes();
 }
 for(let i=0;i<2;i++)$('confirm'+i).onclick=async()=>{
@@ -242,10 +258,19 @@ for(let i=0;i<2;i++)$('confirm'+i).onclick=async()=>{
  }catch{if(active(id))stopNotes('Verification failed. Try again.')}
 };
 const lengthInBytes=text=>Wire.bytes(text).length;
-function lifetime(text){return Math.max(15000,Math.min(45000,2000+Math.max(Wire.clean(text).split(' ').length*300,Array.from(text).length*75)))}
 function allowed(text){
  return text.trim()&&lengthInBytes(text)<=160&&!/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]/u.test(text)
-   &&clock()-started+lifetime(text)<=300000;
+   &&clock()-started+seconds*1000<=300000;
+}
+function display(i,text,mine,now,ack=false){
+ const e=entries[i],thread=$('thread'+i);
+ $('empty'+i).hidden=true;
+ const panel=make('div',thread,'','note '+(mine?'mine':'incoming'));
+ make('div',panel,mine?'You':people[1-i],'eyebrow').dir='auto';
+ make('p',panel,text).dir='auto';
+ const meta=make('div',panel,'','tiny');meta.setAttribute('aria-live','off');
+ e.messages.push({panel,meta,mine,created:now,until:Math.min(started+300000,now+seconds*1000),
+                  detail:mine?(ack?'Received by phone':'Receipt missing'):'Received',tap:!mine&&e.taps});
 }
 async function send(i,text){
  if(!verified||!allowed(text)||entries[i].busy||entries[i].rejected)return;
@@ -256,10 +281,10 @@ async function send(i,text){
   const ack=await local.receipt(seen.receipt);
   if(!active(id))return;
   entries[i].sent++;if(ack)entries[i].confirmed++;entries[j].received++;
-  const until=clock()+lifetime(text);
-  entries[i].out={text,until,detail:ack?'Received by phone':'Receipt missing'};
-  entries[j].in={text:seen.text,until,detail:'Received'};
+  const now=clock();
+  display(i,text,true,now,ack);display(j,seen.text,false,now);
   $('draft'+i).value='';entries[i].draft='';entries[i].busy=false;updateNotes();
+  for(const thread of document.querySelectorAll('#chat .thread'))thread.scrollTop=thread.scrollHeight;
  }catch{if(active(id))stopNotes('The note failed verification. Demo cleared.')}
 }
 function updateNotes(){
@@ -267,25 +292,30 @@ function updateNotes(){
  const now=clock(),left=(verified?300000:90000)-(now-started);
  if(left<=0){stopNotes('Time expired. Demo cleared.');return}
  const t=Math.ceil(left/1000);
- show('time',(verified?'Session':'Verification')+' · '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0'));
+ show('time',(verified?'Room':'Verify')+' · '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')+' · '+seconds+' s per text');
  if(!verified)return;
+ const closing=left<seconds*1000;
+ if(closing)show('state','Room closing soon. There’s too little time for another full countdown.');
  for(let i=0;i<2;i++){
   const e=entries[i],input=$('draft'+i);
-  for(const dir of ['in','out']){
-   if(e[dir]&&now>=e[dir].until)delete e[dir];
-   const current=e[dir];
-   show(dir+'Body'+i,current?current.text:'—');
-   show(dir+'Meta'+i,current?current.detail+' · '+Math.ceil((current.until-now)/1000)+' s left':'No current note');
+  while(e.messages.length&&now>=e.messages[0].until)e.messages.shift().panel.remove();
+  $('empty'+i).hidden=!!e.messages.length;
+  for(const m of e.messages){
+   const fresh=!m.mine&&now-m.created<2000;
+   m.panel.classList.toggle('fresh',fresh);
+   const label=fresh?(m.tap?'New · Tap':'New'):m.detail;
+   const status=label+' · '+Math.ceil((m.until-now)/1000)+' s left';
+   if(m.meta.textContent!==status)m.meta.textContent=status;
   }
   show('bytes'+i,lengthInBytes(input.value)+' / 160 bytes');
   input.disabled=!!e.busy;
   show('summary'+i,'Delivery check · '+e.confirmed+'/'+e.sent+' confirmed');
   show('count'+i,e.received+' received here');
-  $('ok'+i).disabled=e.busy||e.rejected||!!input.value||left<15000;
+  $('ok'+i).disabled=e.busy||e.rejected||!!input.value||closing;
   $('clear'+i).disabled=!!e.busy;
   $('review'+i).hidden=!e.rejected;
   $('send'+i).disabled=e.busy||e.rejected||!allowed(input.value);
-  for(const b of $('quick'+i).children)b.disabled=e.busy||e.rejected||!!input.value||left<15000;
+  for(const b of $('quick'+i).children)b.disabled=e.busy||e.rejected||!!input.value||closing;
  }
 }
 setInterval(updateNotes,200);

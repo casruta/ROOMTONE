@@ -1,8 +1,10 @@
 import Foundation
 
 func phone(_ me: String, _ other: String, _ role: SessionModel.Role? = nil,
-           code: String = "029573") -> SessionModel {
-    let app = SessionModel { Air.now }
+           code: String = "029573", timer: MessageTimer = .fifteen,
+           onIncoming: @escaping () -> Void = {}) -> SessionModel {
+    let app = SessionModel(onIncoming: onIncoming, clock: { Air.now })
+    app.messageTimer = timer
     app.name = me
     app.partner = other
     app.room = code
@@ -15,6 +17,7 @@ func phone(_ me: String, _ other: String, _ role: SessionModel.Role? = nil,
 func cleared(_ app: SessionModel) {
     precondition(!app.active && !app.checking && app.notes == nil && app.name.isEmpty && app.partner.isEmpty)
     precondition(app.room.isEmpty && app.draft.isEmpty && app.reader.result == nil && app.sender.idle)
+    precondition(app.messageTimer == .fifteen && app.nudges)
 }
 
 func presence() {
@@ -183,7 +186,9 @@ func interruptions() {
 // Operates only through standard input/output in a local test process.
 func externalHost() {
     if CommandLine.arguments.contains("--wide") { Air.valueLimit = 182 }
-    let app = phone("Arun","Sana",.host)
+    var taps = 0
+    let app = phone("Arun","Sana",.host, timer: CommandLine.arguments.contains("--long") ? .thirtyFive : .fifteen,
+                    onIncoming: { taps += 1 })
     let radio = Air.hosts[0]
     let subscriber = CBCentral()
     let chars = radio.service!.characteristics!
@@ -199,6 +204,7 @@ func externalHost() {
             radio.picked = subscriber
             radio.delegate?.peripheralManager(radio,central:subscriber,didSubscribeTo:notifier)
         case "digits": emit(app.notes?.digits ?? "none"); continue
+        case "taps": emit(String(taps)); continue
         case "approve": app.confirm()
         case "send": app.send("Meet at the café?")
         case "delivery": emit(app.notes?.delivery == .delivered ? "yes" : "no"); continue
@@ -245,6 +251,54 @@ func singleWrite() {
     print("PASS  One Bluetooth value for OK and for the 160-byte maximum on a 182-byte link")
 }
 
+func chat() {
+    var onHost = 0, onGuest = 0
+    let host = phone("Sana","Arun",.host,timer:.thirtyFive,onIncoming:{ onHost += 1 })
+    let guest = phone("Arun","Sana",.join,onIncoming:{ onGuest += 1 })
+    Air.step(2_000,host,guest)
+    let a = host.notes!, b = guest.notes!
+    precondition(a.timer == .thirtyFive && b.timer == .thirtyFive)
+    host.confirm()
+    guest.confirm()
+    Air.step(3_500,host,guest)
+    precondition(a.ready && b.ready && onHost == 0 && onGuest == 0)
+    Air.drops = 1 // lose one part of the receipt to force a retransmission
+    guest.send("OK")
+    Air.step(600,host,guest)
+    precondition(onHost == 1 && onGuest == 0 && b.delivery == .waiting)
+    Air.step(2_000,host,guest)
+    precondition(onHost == 1 && onGuest == 0 && b.delivery == .delivered)
+    guest.send("OK")
+    Air.step(600,host,guest)
+    precondition(onHost == 2 && a.messages.count == 2)
+    host.nudges = false
+    host.resetCheck()
+    guest.send("Muted")
+    host.send("Yes")
+    Air.step(500,host,guest)
+    precondition(onHost == 2 && onGuest == 1 && a.messages.count == 4 && b.messages.count == 4)
+    Air.step(31_500,host,guest)
+    precondition(a.messages.count == 3 && b.messages.count == 3)
+    Air.step(4_000,host,guest)
+    precondition(a.messages.isEmpty && b.messages.isEmpty && onHost == 2 && onGuest == 1)
+    host.nudges = true
+    guest.send("Last")
+    Air.step(500,host,guest)
+    precondition(onHost == 3)
+    host.editDraft("Typing")
+    host.leave(background: true)
+    Air.drain()
+    precondition(a.messages.isEmpty && b.messages.isEmpty)
+    cleared(host); cleared(guest)
+    Air.reset()
+    let (x,y) = linked()
+    precondition(x.notes?.timer == .fifteen && y.notes?.timer == .fifteen)
+    Air.step(300_000,x,y)
+    cleared(x); cleared(y)
+    Air.reset()
+    print("PASS  Both timers, independent bubbles, one tap per arrival, muted taps, repeats, exit and automatic room expiry")
+}
+
 if CommandLine.arguments.contains("--peer") {
     externalHost()
 } else {
@@ -252,4 +306,5 @@ if CommandLine.arguments.contains("--peer") {
     notes()
     interruptions()
     singleWrite()
+    chat()
 }

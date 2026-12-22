@@ -7,13 +7,24 @@ import Crypto
 
 enum NoteError: Error { case invalid, closed }
 
-/// The Roomtone Note v2 envelope. The phone uses CryptoKit. Swift Crypto
+/// The type byte on each introduction is the longest display time that
+/// participant accepts. Both introductions are bound into the verified session.
+enum MessageTimer: UInt8, CaseIterable {
+    case fifteen = 15, thirtyFive = 35
+    var seconds: Int { Int(rawValue) }
+    var milliseconds: Int { seconds * 1_000 }
+    func agreed(with other: Self) -> Self {
+        self == .thirtyFive && other == .thirtyFive ? .thirtyFive : .fifteen
+    }
+}
+
+/// The Roomtone Note v3 envelope. The phone uses CryptoKit. Swift Crypto
 /// provides the same API for the Linux interoperability tests only.
 struct NoteKeys {
     static let introLength = 92, overhead = 21, capacity = 160
     static let maximum = capacity + overhead
-    static let hello: UInt8 = 1, approved: UInt8 = 2, mutual: UInt8 = 3, text: UInt8 = 4, receipt: UInt8 = 5
-    private static let domain = "Roomtone Note v2"
+    static let approved: UInt8 = 2, mutual: UInt8 = 3, text: UInt8 = 4, receipt: UInt8 = 5
+    static let domain = "Roomtone Note v3"
     private let transmit: SymmetricKey
     private let receive: SymmetricKey
     private let transcript: Data
@@ -21,10 +32,12 @@ struct NoteKeys {
 
     struct Introduction {
         private let key = P256.KeyAgreement.PrivateKey()
-        var hello: Data { Data([NoteKeys.hello]) + key.publicKey.derRepresentation }
+        let timer: MessageTimer
+        var hello: Data { Data([timer.rawValue]) + key.publicKey.derRepresentation }
 
         func accept(_ packet: Data, identity: Identity) throws -> NoteKeys {
-            guard packet.count == introLength, packet.first == NoteKeys.hello, packet != hello
+            guard packet.count == introLength, let type = packet.first, MessageTimer(rawValue: type) != nil,
+                  packet.dropFirst() != hello.dropFirst()
             else { throw NoteError.invalid }
             let encoded = Data(packet.dropFirst())
             let peer = try P256.KeyAgreement.PublicKey(derRepresentation: encoded)
@@ -97,9 +110,4 @@ enum NoteText {
         }
     }
 
-    static func lifetime(_ text: String) -> Int {
-        let words = Identity.clean(text).split(separator: " ").count
-        let reading = max(words * 300, text.unicodeScalars.count * 75)
-        return min(45_000, max(15_000, 2_000 + reading))
-    }
 }

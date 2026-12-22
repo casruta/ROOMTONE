@@ -18,20 +18,30 @@ struct SetupView: View {
                 ForEach(SessionModel.Mode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }.pickerStyle(.segmented)
             VStack(alignment: .leading, spacing: 7) {
-                Text(model.mode == .presence ? "Two nearby phones" : "A short conversation")
+                Text(model.mode == .presence ? "Two nearby phones" : "A room for two")
                     .font(.title.bold()).fixedSize(horizontal: false, vertical: true)
                 Caption(model.mode == .presence
                     ? "Listen for each other over Bluetooth. You choose when to send a signal."
-                    : "One phone hosts and the other joins. Compare the new number together. Encrypted notes hold up to 160 bytes.")
+                    : "Send short, encrypted texts over Bluetooth. The room closes after five minutes or when you leave.")
             }
             if model.mode == .notes {
                 VStack(alignment: .leading, spacing: 8) {
                     Picker("This phone", selection: $model.role) {
                         ForEach(SessionModel.Role.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                     }.pickerStyle(.segmented)
-                    Caption(model.role == .host
-                        ? "On the other phone, choose Join or open Roomtone Join for Android."
-                        : "On the other iPhone, choose Host.")
+                    if model.role == .host {
+                        Caption("Choose Join on the other iPhone, or use Roomtone Join on Android.")
+                        Kicker("Each message disappears after").padding(.top, 6)
+                        Picker("Message timer", selection: $model.messageTimer) {
+                            ForEach(MessageTimer.allCases, id: \.self) { duration in
+                                Text("\(duration.seconds) seconds").tag(duration)
+                            }
+                        }.pickerStyle(.segmented)
+                    } else {
+                        Caption("Choose Host on the other iPhone. You’ll see its 15 or 35 second timer before you confirm.")
+                    }
+                    Toggle("Gentle tap on new messages", isOn: $model.nudges)
+                        .font(.subheadline.weight(.medium)).padding(.top, 4)
                 }
             }
             VStack(alignment: .leading, spacing: 10) {
@@ -86,7 +96,7 @@ struct SetupView: View {
                 }
             }
             VStack(alignment: .leading, spacing: 6) {
-                Kicker("Five minutes · No app history")
+                Kicker("No saved chat history")
                 Caption(model.mode == .presence
                     ? "Keep both apps open. Anyone nearby can notice or copy a signal. Use harmless test messages."
                     : "Keep both apps open. Leaving clears your session. Use harmless test notes only.")
@@ -116,7 +126,8 @@ struct GuideView: View {
                     item("Measure presence", "Choose Range on both phones. Reset the receiving count and send ten bursts from the other phone. Swap roles, then increase the distance. The app doesn’t measure metres.")
                     item("Exchange notes", "One iPhone hosts, the other joins. Compare all six new digits in person. Both must confirm. End if they differ. The room code alone cannot identify your partner.")
                     item("Use an Android phone", "For signals, use Roomtone Presence in standard mode. For notes, host on this iPhone and open Roomtone Join on Android. The earlier Roomtone Note uses a different Bluetooth transport.")
-                    item("Know the limits", "Only the latest note in each direction appears. Each clears after 15–45 seconds, on replacement, or when you leave. A receipt means the app processed it. Screenshots, keyboards and copies are outside Roomtone’s control. This experiment is unsuitable for emergencies or confidential messages.")
+                    item("Read in time", "The host chooses 15 or 35 seconds per message. Each countdown starts when that phone sends or receives the text. New messages get a gentle tap on supported iPhones when haptics are enabled. You can mute taps in the room.")
+                    item("Leave no chat history", "The five-minute limit, End or leaving the app clears the room and any drafts. A receipt confirms arrival at the other phone. Screenshots, keyboards and copies are outside Roomtone’s control. Use harmless test messages.")
                 }.padding(22).frame(maxWidth: 560)
             }
             .background(Ink.paper)

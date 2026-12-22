@@ -7,9 +7,13 @@ struct NotesView: View {
 
     var body: some View {
         if let notes = model.notes {
-            VStack(alignment: .leading, spacing: 16) {
-                if notes.ready { conversation(notes) } else { introduction(notes) }
-                if !model.feedback.isEmpty { Caption(model.feedback) }
+            if notes.ready {
+                conversation(notes)
+            } else {
+                VStack(alignment: .leading, spacing: 16) {
+                    introduction(notes)
+                    if !model.feedback.isEmpty { Caption(model.feedback) }
+                }
             }
         }
     }
@@ -29,6 +33,8 @@ struct NotesView: View {
                     .accessibilityLabel(number.map(String.init).joined(separator: " "))
             }
             .frame(maxWidth: .infinity).padding(.vertical, 16).panel(Ink.mint)
+            Label("Each message lasts \(notes.timer.seconds) seconds", systemImage: "timer")
+                .font(.subheadline.weight(.semibold))
             Button(notes.confirmed ? "You confirmed" : "The numbers match") { model.confirm() }
                 .buttonStyle(ActionStyle()).disabled(notes.confirmed)
             Button("Different or unsure · End") {
@@ -50,18 +56,25 @@ struct NotesView: View {
         }
     }
 
-    private func card(_ note: NoteSession.Note?, title: String, mine: Bool, detail: String) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Kicker(title)
-            if let note {
+    private func bubble(_ note: NoteSession.Note) -> some View {
+        let fresh = !note.mine && model.time - note.created < 2_000
+        let detail = note.mine ? delivery(note.delivery) : (fresh ? "New" : "Received")
+        return HStack(spacing: 0) {
+            if note.mine { Spacer(minLength: 26) }
+            VStack(alignment: .leading, spacing: 5) {
+                Kicker(note.mine ? "You" : model.partner)
                 Text(verbatim: note.body).font(.title3.weight(.medium))
                     .fixedSize(horizontal: false, vertical: true)
                     .privacySensitive()
-                Caption("\(detail) · \(secondsLeft(note.expires - model.time)) left")
-            } else {
-                Caption(mine ? "No current note from you" : "No current note")
+                Text("\(detail) · \(secondsLeft(note.expires - model.time)) left")
+                    .font(.caption.weight(.medium)).monospacedDigit()
+                    .foregroundStyle(fresh ? Ink.accent : Ink.sub)
             }
-        }.panel(mine ? Ink.mint : Ink.panel)
+            .padding(13)
+            .background(note.mine ? Ink.mint : Ink.panel,
+                        in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            if !note.mine { Spacer(minLength: 26) }
+        }
     }
 
     private func delivery(_ value: NoteSession.Delivery) -> String {
@@ -73,12 +86,60 @@ struct NotesView: View {
         }
     }
 
-    @ViewBuilder private func conversation(_ notes: NoteSession) -> some View {
-        Label("Numbers matched", systemImage: "checkmark.shield")
-            .font(.footnote.weight(.semibold)).foregroundStyle(Ink.accent)
-        card(notes.received, title: model.partner, mine: false, detail: "Received")
-        card(notes.sent, title: "\(model.name) · You", mine: true, detail: delivery(notes.delivery))
-        VStack(alignment: .leading, spacing: 10) {
+    private func conversation(_ notes: NoteSession) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Label(model.partner, systemImage: "checkmark.shield")
+                        .font(.headline).foregroundStyle(Ink.accent).lineLimit(1)
+                    Text("Bluetooth · \(notes.timer.seconds) s per message")
+                        .font(.caption).foregroundStyle(Ink.sub)
+                }
+                Spacer(minLength: 4)
+                Button { model.nudges.toggle() } label: {
+                    Label(model.nudges ? "Taps on" : "Taps off",
+                          systemImage: model.nudges ? "iphone.radiowaves.left.and.right" : "iphone")
+                        .font(.footnote.weight(.semibold))
+                        .frame(minHeight: 44).padding(.horizontal, 10)
+                        .background(Ink.soft, in: Capsule())
+                }
+                .accessibilityLabel(model.nudges ? "Mute incoming message taps" : "Enable incoming message taps")
+            }
+            Divider()
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: 10) {
+                        if !typing { deliveryPanel(notes) }
+                        if notes.messages.isEmpty {
+                            VStack(spacing: 10) {
+                                RoomtoneMark().frame(width: 60, height: 60)
+                                Text("Just the two of you").font(.headline)
+                                Caption("Messages clear individually after \(notes.timer.seconds) seconds. End the room to clear everything now.")
+                                    .multilineTextAlignment(.center)
+                            }.padding(.vertical, 18)
+                        }
+                        ForEach(notes.messages, id: \.id) { message in
+                            bubble(message).id(message.id)
+                        }
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+                }
+                .scrollDismissesKeyboard(.interactively)
+                .onChange(of: notes.messages.last?.id) { id in
+                    if let id { proxy.scrollTo(id, anchor: .bottom) }
+                }
+                .onChange(of: typing) { focused in
+                    if focused, let id = notes.messages.last?.id { proxy.scrollTo(id, anchor: .bottom) }
+                }
+            }
+            if !model.feedback.isEmpty { Caption(model.feedback) }
+            composer(notes)
+        }
+    }
+
+    private func composer(_ notes: NoteSession) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
             let bytes = model.draft.utf8.count
             let valid = !model.oversizedEdit && notes.canSend(model.draft, at: model.time)
             HStack(alignment: .bottom, spacing: 6) {
@@ -104,7 +165,7 @@ struct NotesView: View {
                 Text("\(bytes) / \(NoteKeys.capacity) bytes").monospacedDigit()
                     .foregroundStyle(bytes == NoteKeys.capacity ? Ink.warning : Ink.sub)
                 Spacer()
-                if model.remaining < NoteText.lifetime(model.draft) { Text("Too little time left") }
+                if model.remaining < notes.timer.milliseconds { Text("Room closing soon") }
                 else if !model.draft.isEmpty && !NoteText.valid(model.draft) { Text("Use one short line") }
             }.font(.caption)
             if model.oversizedEdit {
@@ -114,22 +175,21 @@ struct NotesView: View {
                     Button(model.draft.isEmpty ? "Dismiss" : "Keep this draft") { model.keepDraft() }
                         .buttonStyle(ActionStyle(.soft))
                 }
-            } else if model.draft.isEmpty {
+            } else if !typing && model.draft.isEmpty {
                 QuickWords { index in
                     model.send(SignalCode.wordsList[index])
                     typing = false
                 }
                 .disabled(!notes.canSend("Here", at: model.time))
             }
-            Caption("Emoji can take several bytes. Tap a word to send it. A receipt confirms arrival on the other phone. Notes clear after 15–45 seconds or when replaced.")
         }
+        .padding(.bottom, 6)
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
                 Button("Done") { typing = false }
             }
         }
-        deliveryPanel(notes)
     }
 
     private func deliveryPanel(_ notes: NoteSession) -> some View {
@@ -161,6 +221,7 @@ struct NotesView: View {
                 }
                 Caption("A missing receipt leaves delivery unknown. Counts disappear when this session ends.")
             }
-        }.panel()
+        }.padding(.horizontal, 10).padding(.bottom, showingCheck ? 12 : 0)
+            .background(Ink.soft, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }

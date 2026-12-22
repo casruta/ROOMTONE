@@ -93,11 +93,32 @@ public final class ExchangeTest {
     static void limits()throws Exception{
         String full="a".repeat(160),emoji="💡".repeat(40);
         check(validText(full)&&validText(emoji)&&!validText(emoji+"a")&&!validText("   "),"max bytes");
-        check(lifetime("Hello")==15000&&lifetime("a ".repeat(80))==26000,"reading times");
         Exchange a=anna(),b=leo();matched(a,b);
         check(a.send(emoji,4000),"max payload");check(a.air(4100).length==FRAME_LIMIT,"max frame");
         step(a,b,4100);check(emoji.equals(b.received),"max payload received");
         check(!b.send("test",290000),"not enough time");a.close();b.close();
+    }
+    static void chat()throws Exception{
+        for(int pref:new int[]{SHORT,LONG}){
+            Exchange a=new Exchange(CODE,"Anna","Leo",0,pref),b=new Exchange(CODE,"Leo","Anna",0,LONG);
+            matched(a,b);
+            check(a.seconds==pref&&b.seconds==pref,"agreed room timer");
+            check(a.send("OK",4000),"send first");
+            byte[] frame=copy(a.air(4100));
+            check(frame.length==23&&b.accept(frame,4200),"one new message");
+            check(!b.accept(frame,4300),"no tap on retry");
+            check(!a.accept(copy(b.air(4300)),4400),"no tap on receipt");
+            check(a.send("OK",5000),"repeat words");
+            byte[] second=copy(a.air(5100));
+            check(b.accept(second,5200)&&b.messages.size()==2,"retain both messages");
+            check(a.messages.get(0).status==Exchange.DELIVERED&&a.messages.get(1).status==Exchange.WAITING,"independent status");
+            b.tick(4199+pref*1000L);check(b.messages.size()==2,"before first expiry");
+            b.tick(4200+pref*1000L);check(b.messages.size()==1&&b.messages.get(0).created==5200,"expire only first");
+            b.tick(5200+pref*1000L);check(b.messages.isEmpty(),"expire both");
+            check(!b.accept(second,5300+pref*1000L),"no redisplay or tap");
+            check(!b.send("Too late",b.ends-pref*1000L+1),"room closing");
+            a.close();b.close();check(a.messages.isEmpty()&&b.messages.isEmpty(),"room cleared");
+        }
     }
     static void knownVector()throws Exception{
         // RFC 5869 Appendix A.1. Check the first output block of the specified test vector.
@@ -106,7 +127,7 @@ public final class ExchangeTest {
         check(hex.formatHex(key).equals("3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf"),"HKDF test vector");
     }
     public static void main(String[] args)throws Exception{
-        knownVector();introduction();notes();concurrent();limits();replyCarriesReceipt();unconfirmedLoss();
-        System.out.println("PASS: HKDF vector, two confirmations, UTF-8, receipts, duplicates, damaged frames, simultaneous sends, 160-byte limit, expiry and clearing.");
+        knownVector();chat();introduction();notes();concurrent();limits();replyCarriesReceipt();unconfirmedLoss();
+        System.out.println("PASS: HKDF vector, two confirmations, UTF-8, receipts, duplicates, damaged frames, simultaneous sends, 160-byte limit, independent 15/35-second timers, silent retries and clearing.");
     }
 }

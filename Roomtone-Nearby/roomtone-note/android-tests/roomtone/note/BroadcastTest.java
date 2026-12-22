@@ -58,6 +58,15 @@ public class BroadcastTest {
         Field f=Main.class.getDeclaredField(key);f.setAccessible(true);return f.get(a);
     }
     static TextView v(Main a,String key)throws Exception{return (TextView)get(a,key);}
+    static String bubble(Main a,boolean mine)throws Exception{
+        android.widget.LinearLayout stack=(android.widget.LinearLayout)get(a,"thread");
+        for(int i=stack.getChildCount()-1;i>=0;i--){
+            android.widget.LinearLayout row=(android.widget.LinearLayout)stack.getChildAt(i);
+            if(((Exchange.Message)row.getTag()).mine==mine)
+                return ((android.widget.TextView)row.getChildAt(1)).getText().toString();
+        }
+        return "—";
+    }
     static String txt(Main a,String key)throws Exception{return v(a,key).getText().toString();}
     static Exchange ex(Main a)throws Exception{return (Exchange)get(a,"exchange");}
     static void tick(long ms){shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms));}
@@ -114,17 +123,21 @@ public class BroadcastTest {
         init();ActivityController<Main> ac=Robolectric.buildActivity(Main.class).setup(),bc=Robolectric.buildActivity(Main.class).setup();
         Main a=ac.get(),b=bc.get();snap(a,"setup");
         BluetoothAdapter ad=(BluetoothAdapter)get(a,"adapter");
-        pair(a,b,ad,false);snap(b,"ready");
+        ((CheckBox)get(a,"moreTime")).setChecked(true);
+        pair(a,b,ad,false);assertEquals(15,ex(a).seconds);assertEquals(15,ex(b).seconds);snap(b,"ready");
         String line="Meet by the blue door?";
         v(a,"draft").setText(line);assertTrue(v(a,"send").isEnabled());
         v(a,"send").performClick();run(ad,1000,-1);
-        assertEquals("",txt(a,"draft"));assertEquals(line,txt(a,"outgoing"));
-        assertEquals(line,txt(b,"incoming"));assertEquals(Exchange.DELIVERED,ex(a).status);
+        assertEquals("",txt(a,"draft"));assertEquals(line,bubble(a,true));
+        assertEquals(line,bubble(b,false));assertEquals(Exchange.DELIVERED,ex(a).status);
+        int tap=android.view.HapticFeedbackConstants.CLOCK_TICK;
+        assertEquals(tap,shadowOf((View)get(b,"root")).lastHapticFeedbackPerformed());
+        assertNotEquals(tap,shadowOf((View)get(a,"root")).lastHapticFeedbackPerformed());
         ((Button[])get(b,"quick"))[1].performClick();run(ad,2500,-1);
-        assertEquals("Yes",txt(a,"incoming"));assertEquals(Exchange.DELIVERED,ex(b).status);snap(a,"arrived");
+        assertEquals("Yes",bubble(a,false));assertEquals(Exchange.DELIVERED,ex(b).status);snap(a,"arrived");
         run(ad,16500,-1);
-        assertEquals("—",txt(a,"incoming"));assertEquals("—",txt(a,"outgoing"));
-        assertEquals("—",txt(b,"incoming"));assertEquals("—",txt(b,"outgoing"));
+        assertEquals("—",bubble(a,false));assertEquals("—",bubble(a,true));
+        assertEquals("—",bubble(b,false));assertEquals("—",bubble(b,true));
         assertTrue(Sender.active.isEmpty());snap(b,"cleared");
         v(a,"draft").setText("New note");v(a,"send").performClick();tick(0);assertFalse(Sender.active.isEmpty());
         ac.pause();tick(350);assertTrue(Sender.active.isEmpty());assertNull(ex(a));
@@ -136,8 +149,35 @@ public class BroadcastTest {
         init();ActivityController<Main> ac=Robolectric.buildActivity(Main.class).setup(),bc=Robolectric.buildActivity(Main.class).setup();
         Main a=ac.get(),b=bc.get();BluetoothAdapter ad=(BluetoothAdapter)get(a,"adapter");
         pair(a,b,ad,false);((Button[])get(a,"quick"))[0].performClick();run(ad,10000,Protocol.RECEIPT);
-        assertEquals(Exchange.UNCERTAIN,ex(a).status);assertEquals("Here",txt(b,"incoming"));snap(a,"unknown");
+        assertEquals(Exchange.UNCERTAIN,ex(a).status);assertEquals("Here",bubble(b,false));snap(a,"unknown");
         run(ad,5700,-1);assertNull(ex(b).received);assertNull(ex(a).sent);
+        ac.pause().stop().destroy();bc.pause().stop().destroy();
+    }
+    @Test public void longTimerAndMutedArrivals()throws Exception{
+        init();ActivityController<Main> ac=Robolectric.buildActivity(Main.class).setup(),bc=Robolectric.buildActivity(Main.class).setup();
+        Main a=ac.get(),b=bc.get();BluetoothAdapter ad=(BluetoothAdapter)get(a,"adapter");
+        for(Main phone:new Main[]{a,b})((CheckBox)get(phone,"moreTime")).setChecked(true);
+        pair(a,b,ad,false);
+        assertEquals(35,ex(a).seconds);assertEquals(35,ex(b).seconds);
+        v(b,"tapSwitch").performClick();
+        EditText input=(EditText)v(a,"draft");input.setText("Keep me");
+        for(String large:new String[]{"🌳".repeat(41),"x".repeat(161),"x".repeat(50_000),"x".repeat(75_000)}){
+            input.getText().replace(0,input.length(),large);
+            assertEquals("Keep me",txt(a,"draft"));assertFalse(v(a,"send").isEnabled());
+            assertEquals(View.VISIBLE,v(a,"sizeAlert").getVisibility());
+            v(a,"send").performClick();assertNull(ex(a).sent);
+            v(a,"sizeAlert").performClick();assertTrue(v(a,"send").isEnabled());
+        }
+        input.setText("OK");v(a,"send").performClick();run(ad,3400,-1);
+        int tap=android.view.HapticFeedbackConstants.CLOCK_TICK;
+        assertNotEquals(tap,shadowOf((View)get(b,"root")).lastHapticFeedbackPerformed());
+        v(b,"tapSwitch").performClick();
+        input.setText("OK");v(a,"send").performClick();run(ad,900,-1);
+        assertEquals(tap,shadowOf((View)get(b,"root")).lastHapticFeedbackPerformed());
+        LinearLayout list=(LinearLayout)get(b,"thread");assertEquals(2,list.getChildCount());
+        run(ad,16000,-1);assertEquals(2,list.getChildCount());
+        run(ad,15400,-1);assertEquals(1,list.getChildCount());
+        run(ad,3500,-1);assertEquals(0,list.getChildCount());
         ac.pause().stop().destroy();bc.pause().stop().destroy();
     }
     @Test public void separateRoomsAndUnavailableRadio()throws Exception{
@@ -162,11 +202,13 @@ public class BroadcastTest {
     }
     @Test @Config(sdk=35) public void codedAndMaximum()throws Exception{
         init();ActivityController<Main> ac=Robolectric.buildActivity(Main.class).setup(),bc=Robolectric.buildActivity(Main.class).setup();
-        Main a=ac.get(),b=bc.get();BluetoothAdapter ad=(BluetoothAdapter)get(a,"adapter");pair(a,b,ad,true);
+        Main a=ac.get(),b=bc.get();BluetoothAdapter ad=(BluetoothAdapter)get(a,"adapter");((CheckBox)get(a,"moreTime")).setChecked(true);
+        ((CheckBox)get(b,"moreTime")).setChecked(true);
+        pair(a,b,ad,true);assertEquals(35,ex(a).seconds);assertEquals(35,ex(b).seconds);
         String max="A".repeat(160);v(a,"draft").setText("💡".repeat(41));assertFalse(v(a,"send").isEnabled());
         v(a,"draft").setText(max);v(a,"send").performClick();
         v(b,"draft").setText("Another direction");v(b,"send").performClick();
-        run(ad,4200,-1);assertEquals(max,txt(b,"incoming"));assertEquals("Another direction",txt(a,"incoming"));
+        run(ad,4200,-1);assertEquals(max,bubble(b,false));assertEquals("Another direction",bubble(a,false));
         assertEquals(Exchange.DELIVERED,ex(a).status);assertEquals(Exchange.DELIVERED,ex(b).status);
         for(Packet p:Sender.all)assertEquals(BluetoothDevice.PHY_LE_CODED,p.phy);
         snap(b,"maximum");

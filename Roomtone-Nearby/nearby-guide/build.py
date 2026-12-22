@@ -20,7 +20,7 @@ extra=extra.replace('{{presence_frames}}',frames('presence',[
     ('yes','The two bursts matched Yes.')]))
 extra=extra.replace('{{note_frames}}',frames('note',[
     ('compare','Compare the numbers in person. Yours will differ from this example.'),
-    ('arrived','Each person sees the most recent note from both sides.'),
+    ('arrived','Each text has its own countdown. You can mute taps on either phone.'),
     ('unknown','An absent receipt leaves delivery uncertain.')]))
 extra=extra.replace('{{range_frames}}',frames('presence',[
     ('announcing','Begin with a single manual signal.'),

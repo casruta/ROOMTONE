@@ -4,9 +4,14 @@ import Foundation
 /// nextPacket only when it can start a whole transfer. No history or disk I/O.
 final class NoteSession {
     enum Delivery: Equatable { case none, waiting, delivered, uncertain }
-    struct Note: Equatable {
+    struct Note: Equatable, Identifiable {
+        // Separate ID spaces so simultaneous sends and identical text are distinct.
+        let id: Int
         let body: String
+        let created: Int
         let expires: Int
+        var delivery: Delivery
+        var mine: Bool { id < 0 }
     }
 
     /// Counts actual user-initiated notes. No extra traffic, distance guesses,
@@ -28,9 +33,16 @@ final class NoteSession {
     let started: Int
     var end: Int { started + 300_000 }
     var deadline: Int { ready ? end : started + 90_000 }
-    private(set) var sent: Note?
-    private(set) var received: Note?
-    private(set) var delivery = Delivery.none
+    private(set) var timer: MessageTimer
+    private(set) var messages: [Note] = []
+    var sent: Note? { messages.last(where: { $0.mine }) }
+    var received: Note? { messages.last(where: { !$0.mine }) }
+    var delivery: Delivery { sent?.delivery ?? .none }
+    private func updateDelivery(_ status: Delivery) {
+        if let i = messages.lastIndex(where: { $0.id == -Int(serial) }) {
+            messages[i].delivery = status
+        }
+    }
     private(set) var confirmed = false
     private(set) var partnerConfirmed = false
     private(set) var closed = false
@@ -44,10 +56,11 @@ final class NoteSession {
     private var sendReceipt = false, serial: UInt32 = 0, seen: UInt32 = 0
     private var helloDue = 0, mutualUntil = 0, retryAt = 0, giveUp = 0
 
-    init(_ identity: Identity, now: Int) {
+    init(_ identity: Identity, now: Int, timer: MessageTimer = .fifteen) {
         self.identity = identity
         started = now
-        let intro = NoteKeys.Introduction()
+        self.timer = timer
+        let intro = NoteKeys.Introduction(timer: timer)
         introduction = intro
         hello = intro.hello
     }
@@ -71,7 +84,7 @@ final class NoteSession {
 
     func canSend(_ text: String, at now: Int) -> Bool {
         ready && delivery != .waiting && serial < 65_535 && NoteText.valid(text)
-            && end - now >= NoteText.lifetime(text)
+            && end - now >= timer.milliseconds
     }
 
     @discardableResult
@@ -86,10 +99,10 @@ final class NoteSession {
             close()
             throw error
         }
-        delivery = .waiting
         measuredAt = now
         check.sent += 1
-        sent = Note(body: text, expires: now + NoteText.lifetime(text))
+        messages.append(Note(id: -Int(serial), body: text, created: now,
+                             expires: now + timer.milliseconds, delivery: .waiting))
         retryAt = now
         giveUp = now + 9_000
         return true
@@ -99,8 +112,9 @@ final class NoteSession {
         let size = NoteKeys.introLength
         guard data.count == size || data.count == size + NoteKeys.overhead else { return }
         let key = Data(data.prefix(size))
-        if let intro = introduction {
+        if let intro = introduction, let kind = key.first, let offered = MessageTimer(rawValue: kind) {
             keys = try intro.accept(key, identity: identity)
+            timer = intro.timer.agreed(with: offered)
             otherHello = key
             introduction = nil
         }
@@ -117,7 +131,7 @@ final class NoteSession {
 
     private func acknowledge(_ number: UInt32, at now: Int) {
         if number == serial, delivery == .waiting || delivery == .uncertain {
-            delivery = .delivered
+            updateDelivery(.delivered)
             if let start = measuredAt {
                 check.confirmed += 1
                 check.latestDelayMS = max(0, now - start)
@@ -127,42 +141,48 @@ final class NoteSession {
         }
     }
 
-    func receive(_ data: Data, at now: Int) {
+    /// True only for the first display of a verified message. Radio traffic,
+    /// confirmation, delivery receipts and retransmissions are silent.
+    @discardableResult
+    func receive(_ data: Data, at now: Int) -> Bool {
         advance(now)
-        guard !closed, let kind = data.first, data.count <= NoteKeys.maximum else { return }
+        guard !closed, let kind = data.first, data.count <= NoteKeys.maximum else { return false }
         do {
-            if kind == NoteKeys.hello {
+            if MessageTimer(rawValue: kind) != nil {
                 try meet(data, at: now)
-                return
+                return false
             }
-            guard ready, let keys, data.count >= NoteKeys.overhead else { return }
+            guard ready, let keys, data.count >= NoteKeys.overhead else { return false }
             let field = NoteKeys.field(data)
             if kind == NoteKeys.receipt {
                 guard field == serial, delivery == .waiting || delivery == .uncertain,
                       data.count == NoteKeys.overhead,
-                      try keys.open(data).isEmpty else { return }
+                      try keys.open(data).isEmpty else { return false }
                 acknowledge(field, at: now)
-                return
+                return false
             }
             let number = field >> 16
             guard kind == NoteKeys.text, number > 0, number >= seen, data.count > NoteKeys.overhead
-            else { return }
+            else { return false }
             if number == seen {
                 if data == lastVerified, receipt != nil { sendReceipt = true }
-                return
+                return false
             }
             let plain = try keys.open(data)
-            guard let body = String(data: plain, encoding: .utf8), NoteText.valid(body) else { return }
+            guard let body = String(data: plain, encoding: .utf8), NoteText.valid(body) else { return false }
             let ack = try keys.seal(kind: NoteKeys.receipt, field: number)
             acknowledge(field & 0xffff, at: now)
             seen = number
             check.received += 1
-            received = Note(body: body, expires: min(end, now + NoteText.lifetime(body)))
+            messages.append(Note(id: Int(number), body: body, created: now,
+                                 expires: min(end, now + timer.milliseconds), delivery: .none))
             lastVerified = data
             receipt = ack
             sendReceipt = true
+            return true
         } catch {
             // Never display or acknowledge input which did not verify.
+            return false
         }
     }
 
@@ -194,13 +214,15 @@ final class NoteSession {
     func advance(_ now: Int) {
         guard !closed else { return }
         if now >= deadline { close(); return }
-        if delivery == .waiting, now >= giveUp { delivery = .uncertain; pending = nil }
-        if let value = sent, now >= value.expires { sent = nil; delivery = .none; measuredAt = nil }
-        if let value = received, now >= value.expires {
-            received = nil
-            lastVerified = nil
-            receipt = nil
-            sendReceipt = false
+        if delivery == .waiting, now >= giveUp { updateDelivery(.uncertain); pending = nil }
+        if let oldest = messages.first, now >= oldest.expires {
+            messages.removeAll { now >= $0.expires }
+            if sent == nil { measuredAt = nil }
+            if received == nil {
+                lastVerified = nil
+                receipt = nil
+                sendReceipt = false
+            }
         }
     }
 
@@ -208,9 +230,8 @@ final class NoteSession {
         closed = true
         check = DeliveryCheck()
         measuredAt = nil
-        sent = nil
-        received = nil
-        delivery = .none
+        messages.removeAll()
+        timer = .fifteen
         confirmed = false
         partnerConfirmed = false
         introduction = nil

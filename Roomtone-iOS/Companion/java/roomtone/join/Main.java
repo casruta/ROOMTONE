@@ -33,8 +33,11 @@ public final class Main extends Activity implements JoinLink.Owner {
     private TextView phoneInfo;
     private Button capabilities;
     private boolean checkReturn;
-    private LinearLayout root,body;
-    private TextView note,heading,state,digits,hint,ttl,from,to,incoming,outgoing,inStatus,outStatus,limit;
+    private LinearLayout root,body,thread;
+    private TextView empty;
+    private Button tapSwitch;
+    private boolean taps=true;
+    private TextView note,heading,state,digits,hint,ttl,limit;
     private EditText name,other,code,draft;
     private Button start,match,send,finish,sizeAlert;
     private boolean oversizedEdit;
@@ -107,12 +110,17 @@ public final class Main extends Activity implements JoinLink.Owner {
     private void clean(){
         if(root==null)return;
         hideKeyboard();
-        for(TextView t:new TextView[]{name,other,code,draft,note,heading,state,digits,hint,ttl,from,to,incoming,outgoing,inStatus,outStatus,limit})
+        for(TextView t:new TextView[]{name,other,code,draft,note,heading,state,digits,hint,ttl,limit})
             if(t!=null)t.setText("");
+        if(thread!=null){
+            while(thread.getChildCount()>0)discardFirst();
+            thread=null;
+        }
+        tapSwitch=null;empty=null;
         phoneInfo=null;capabilities=null;
         deliveryPanel=null;checkDelivery=sendOK=resetCount=null;counts=null;
         root.removeAllViews();body=null;name=other=code=draft=null;
-        note=heading=state=digits=hint=ttl=from=to=incoming=outgoing=inStatus=outStatus=limit=null;
+        note=heading=state=digits=hint=ttl=limit=null;
         start=match=send=finish=sizeAlert=null;quick=null;oversizedEdit=false;
     }
     private void page(boolean active){
@@ -143,8 +151,8 @@ public final class Main extends Activity implements JoinLink.Owner {
         put(code,6);
         start=button("Join a room",INK,v->begin());put(start,18);
         note=caption(why.isEmpty()?"Turn on Bluetooth and keep both apps open. Compare the new number in person before confirming.":why);put(note,10);
-        put(caption("Short notes up to 160 bytes over Bluetooth. No Wi-Fi or phone plan needed. Use harmless test notes only."),15);
-        put(caption("Five minutes maximum. No message history. Leaving clears this session."),9);
+        put(caption("The host picks 15 or 35 seconds per message. Check the timer before you confirm."),15);
+        put(caption("The room closes after five minutes or when you leave. No saved chat history."),9);
     }
     private void checkPhone(){
         if(phoneInfo==null||!front||requesting)return;
@@ -179,7 +187,7 @@ public final class Main extends Activity implements JoinLink.Owner {
         try{
             if(adapter==null||!adapter.isEnabled()){note.setText("Turn on Bluetooth first.");return;}
             me=mine;partner=peer;
-            exchange=new Exchange(key,mine,peer,now());
+            exchange=new Exchange(key,mine,peer,now(),Protocol.LONG);
             radio=new JoinLink(this,adapter,exchange.theirs,this);
             if(!radio.listen()){end("Bluetooth scanning is unavailable.");return;}
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -222,22 +230,60 @@ public final class Main extends Activity implements JoinLink.Owner {
         try{exchange.confirm(now());render();}
         catch(GeneralSecurityException|RuntimeException ex){end("Could not confirm this session. Please start again.");}
     }
-    private void card(boolean mine){
-        LinearLayout block=column();block.setBackground(bg(mine?MINT:WHITE));
-        block.setPadding(dp(15),dp(13),dp(15),dp(13));
-        TextView title=label(mine?me+"  ·  You":partner);
-        TextView line=text("—",20,INK,true);
-        line.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
-        TextView meta=caption(mine?"Nothing sent yet":"No current note");
-        add(block,title,-1,0,0,0);add(block,line,-1,0,7,0);add(block,meta,-1,0,8,0);put(block,10);
-        if(mine){to=title;outgoing=line;outStatus=meta;}
-        else{from=title;incoming=line;inStatus=meta;}
+    private void discardFirst(){
+        LinearLayout bubble=(LinearLayout)thread.getChildAt(0);
+        for(int i=0;i<bubble.getChildCount();i++)((TextView)bubble.getChildAt(i)).setText("");
+        bubble.setTag(null);thread.removeViewAt(0);
+    }
+    private void showMessages(long time){
+        // Reconcile only arrivals and expirations. Countdown refreshes never signal a new text.
+        while(thread.getChildCount()>0&&(exchange.messages.isEmpty()||
+              thread.getChildAt(0).getTag()!=exchange.messages.get(0)))discardFirst();
+        empty.setVisibility(exchange.messages.isEmpty()?View.VISIBLE:View.GONE);
+        boolean added=false;
+        for(int i=0;i<exchange.messages.size();i++){
+            Exchange.Message message=exchange.messages.get(i);
+            if(i==thread.getChildCount()){
+                LinearLayout bubble=column();bubble.setTag(message);
+                bubble.setPadding(dp(14),dp(11),dp(14),dp(11));
+                bubble.setBackground(bg(message.mine?MINT:WHITE));
+                add(bubble,label(message.mine?"You":partner),-1,0,0,0);
+                TextView line=text(message.text,18,INK,true);
+                line.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG);
+                add(bubble,line,-1,0,6,0);add(bubble,caption(""),-1,0,6,0);
+                LinearLayout.LayoutParams box=new LinearLayout.LayoutParams(-2,-2);
+                box.gravity=message.mine?Gravity.END:Gravity.START;
+                box.topMargin=dp(8);
+                if(message.mine)box.setMarginStart(dp(24));else box.setMarginEnd(dp(24));
+                thread.addView(bubble,box);added=true;
+            }
+            LinearLayout bubble=(LinearLayout)thread.getChildAt(i);
+            String status=!message.mine?(time-message.created<2000?"New":"Received"):
+                message.status==Exchange.WAITING?"Awaiting receipt":message.status==Exchange.DELIVERED?
+                "Received by phone":"No receipt · delivery unknown";
+            change((TextView)bubble.getChildAt(2),status+"  ·  "+lifespan(message.until,time));
+        }
+        if(added){
+            LinearLayout visible=thread;
+            visible.post(()->{
+                if(thread!=visible||visible.getChildCount()==0)return;
+                View last=visible.getChildAt(visible.getChildCount()-1);
+                last.requestRectangleOnScreen(new android.graphics.Rect(0,0,last.getWidth(),last.getHeight()+dp(74)),true);
+            });
+        }
     }
     private void conversation(){
         page(true);chat=true;
-        heading=label("Numbers matched  ·  Bluetooth");put(heading,3);
-        card(false);card(true);
-        put(label("New note"),19);
+        LinearLayout top=row();
+        heading=label("Bluetooth · "+exchange.seconds+" s per text");
+        tapSwitch=button("Taps on",SOFT,v->{
+            taps=!taps;tapSwitch.setText(taps?"Taps on":"Taps off");
+        });
+        add(top,heading,0,1,0,0);add(top,tapSwitch,-2,0,0,8);put(top,0);
+        empty=caption("Just the two of you. Each message disappears after "+exchange.seconds+" seconds.");
+        empty.setBackground(bg(WHITE));empty.setPadding(dp(14),dp(18),dp(14),dp(18));put(empty,10);
+        thread=column();put(thread,0);
+        put(label("New message"),16);
         draft=input("Write a short note",Protocol.LIMIT,InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         // Replace the character filter. An oversized paste is rejected as a unit.
         draft.setFilters(new InputFilter[]{this::checkDraft});
@@ -257,7 +303,7 @@ public final class Main extends Activity implements JoinLink.Owner {
             quick[i].setPadding(dp(4),dp(10),dp(4),dp(10));add(row,quick[i],0,1,0,i==0?0:6);
         }
         put(row,10);
-        hint=caption("Tap a word to send it. Only the latest note from each person appears. A receipt confirms the other phone got your note.");put(hint,14);
+        hint=caption("Tap a word to send it. A receipt confirms arrival on the other phone.");put(hint,14);
         ttl=label("");put(ttl,15);
         checkDelivery=button("Delivery check",SOFT,v->{
             hideKeyboard();
@@ -301,10 +347,10 @@ public final class Main extends Activity implements JoinLink.Owner {
         if(draft==null||exchange==null||!chat||send==null||quick==null||sizeAlert==null)return;
         sizeAlert.setVisibility(oversizedEdit?View.VISIBLE:View.GONE);
         String s=draft.getText().toString();int n=s.getBytes(StandardCharsets.UTF_8).length;
-        boolean ready=!oversizedEdit&&exchange.status!=Exchange.WAITING&&exchange.ends-now()>=15000;
+        boolean ready=!oversizedEdit&&exchange.status!=Exchange.WAITING&&exchange.ends-now()>=exchange.lifetime();
         String count=n+" / "+Protocol.LIMIT+" bytes";
         change(limit,count);limit.setTextColor(n>=Protocol.LIMIT?0xff992f15:SUB);
-        boolean can=ready&&Protocol.validText(s)&&exchange.ends-now()>=Protocol.lifetime(s);
+        boolean can=ready&&Protocol.validText(s);
         if(send.isEnabled()!=can)enable(send,can);
         if(checkDelivery!=null){
             change(checkDelivery,"Delivery check  ·  "+exchange.confirmedCount+"/"+exchange.sentCount+" confirmed");
@@ -320,7 +366,7 @@ public final class Main extends Activity implements JoinLink.Owner {
             if(!exchange.send(s.trim(),now())){
                 hint.setText("Check the length and time left, or wait for the previous receipt.");return;
             }
-            draft.setText("");hideKeyboard();hint.setText("Only the latest note from each person appears. Delivery is unconfirmed until a receipt arrives.");
+            draft.setText("");hideKeyboard();hint.setText("Delivery is unconfirmed until a receipt arrives.");
             render();
         }catch(GeneralSecurityException|RuntimeException problem){end("Sending stopped. Start a new session.");}
     }
@@ -342,18 +388,15 @@ public final class Main extends Activity implements JoinLink.Owner {
             if(exchange.digits()!=null){
                 String d=exchange.digits();change(digits,d.substring(0,3)+" "+d.substring(3));
                 change(state,exchange.localOK()?"Waiting for "+partner:"Check with "+partner);
-                change(hint,exchange.localOK()?"Your partner also needs to confirm the number.":"If the numbers are identical, both tap The numbers match.");
+                change(hint,"Each message lasts "+exchange.seconds+" seconds. "+
+                    (exchange.localOK()?"Waiting for your partner to confirm.":"Confirm only if all six digits match."));
                 if(match.isEnabled()==exchange.localOK())enable(match,!exchange.localOK());
                 change(match,exchange.localOK()?"You confirmed":"The numbers match");
             }
         }else{
-            change(incoming,exchange.received==null?"—":exchange.received);
-            change(outgoing,exchange.sent==null?"—":exchange.sent);
-            change(inStatus,exchange.received==null?"No current note":"Received  ·  "+lifespan(exchange.receivedUntil,t));
-            String state=exchange.status==Exchange.WAITING?"Awaiting receipt":exchange.status==Exchange.DELIVERED?"Received by phone":"No receipt  ·  delivery unknown";
-            change(outStatus,exchange.sent==null?"No current note":state+"  ·  "+lifespan(exchange.sentUntil,t));
+            showMessages(t);
             updateButtons();
-            if(exchange.ends-t<15000)change(hint,"Session ending. Start a new one to send another note.");
+            if(exchange.ends-t<exchange.lifetime())change(hint,"Session ending. Start a new one to send another note.");
         }
         long sec=(exchange.deadline()-t+999)/1000;
         change(ttl,String.format(Locale.ROOT,"%s ENDS IN %d:%02d",chat?"SESSION":"MEETING",sec/60,sec%60));
@@ -367,8 +410,19 @@ public final class Main extends Activity implements JoinLink.Owner {
         }
     };
     public void record(byte[] packet){
-        if(exchange!=null)try{exchange.accept(packet,now());}
-        catch(RuntimeException problem){end("The session could not continue. Please start again.");}
+        if(exchange==null||!front)return;
+        boolean arrived;
+        try{arrived=exchange.accept(packet,now());}
+        catch(RuntimeException problem){end("The session could not continue. Please start again.");return;}
+        if(!arrived||!taps)return;
+        // Optional feedback respects system settings. A device without a working
+        // haptic motor can still display the message and send its receipt.
+        try{
+            root.setHapticFeedbackEnabled(true);
+            root.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+        }catch(RuntimeException ignored){
+            // "New" remains visible beside the countdown.
+        }finally{root.setHapticFeedbackEnabled(false);}
     }
     public void error(String reason){end(reason);}
     private void close(){
@@ -376,7 +430,7 @@ public final class Main extends Activity implements JoinLink.Owner {
         if(radio!=null){radio.close();radio=null;}
         if(exchange!=null){exchange.close();exchange=null;}
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        chat=false;me=partner=null;nextStateCheck=0;
+        chat=false;taps=true;me=partner=null;nextStateCheck=0;
     }
     private void end(String msg){close();setup(msg);}
     @Override protected void onResume(){

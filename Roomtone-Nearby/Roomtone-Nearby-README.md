@@ -5,7 +5,7 @@ Two short-range experiments for two consenting people. Each Android app uses Blu
 | Want to try | Open on each phone |
 | --- | --- |
 | Turn your presence on and off, send timing patterns or measure burst reception | Roomtone Presence 0.4 |
-| Exchange a short encrypted note with a receipt in an advertisement | Roomtone Note 0.3 |
+| Exchange short encrypted texts in a temporary room | Roomtone Note 0.4 |
 | Explore either idea on one computer without using Bluetooth | Roomtone-Nearby.html in a browser with JavaScript |
 
 ## First experiment
@@ -16,7 +16,7 @@ Two short-range experiments for two consenting people. Each Android app uses Blu
 4. Pick two different, temporary names and a fresh six-digit room code. Enter your own name first and your partner's second. Reverse the names on the other phone. Keep **Use LE Coded** off on both for your first test.
 5. In **Presence**, both tap **Start listening**. Only the phone that taps **Announce** starts sending. Look for **Signal seen** on the other phone. Tap **Go quiet** or wait six seconds. Observe the two-second delay. Swap roles. Doing this in both directions is the simplest test of mutual awareness.
 6. Choose **Words** on both phones and tap **Here** on one. Try **Count** or **Checked** with the letter B. The receiver must use the same code. The signal contains no mode identifier. The sender sees progress and the listener sees its own interpretation.
-7. In **Note**, both tap **Meet nearby**. Compare the new six digits on both screens in person. Confirm only if they match. If they differ, end the trial. Keep both apps open. Use a harmless note such as "At the door?" and wait for a receipt. The other person can reply by tapping **Yes**.
+7. In **Note**, choose 15 seconds (default) or select 35 seconds on both phones. Tap **Meet nearby**. Check the timer and compare the new six digits on both screens in person. Confirm only if they match. If they differ, end the trial. Keep both apps open. Send a test message such as “At the door?” and wait for a receipt. The other person can reply by tapping **Yes**.
 8. **End** stops the session. Leaving the foreground, disabling Bluetooth or reaching the five-minute limit also ends it. Both apps keep the display awake during an active trial. They do not run a background service.
 
 ## Range
@@ -42,7 +42,11 @@ Count and Morse use three-second gaps. Checked and Words use 2.1 or 5.1 seconds 
 
 **Note** requires extended advertising and a reported capacity of at least 217 bytes. It exchanges ephemeral P-256 public keys and asks the two users to compare digits from the shared secret and transcript. HKDF-SHA-256 derives per-direction AES-GCM keys with separate labels. The application protects each note with a 128-bit tag. A five-byte authenticated header carries the type, a sequence number and a receipt number. Replies can confirm an earlier note. The app repeats the same sealed bytes for up to nine seconds. Receipt broadcasts last up to 3.3 seconds and can repeat. A delivered status means the partner app processed the note. A missing receipt leaves delivery uncertain. The app makes no claim about whether a human read a note.
 
-Only the newest note in each direction appears. Display time is set independently on each phone. It is the greater of 15 seconds and a reading estimate of two seconds plus the larger of 300 ms per word or 75 ms per Unicode code point, capped at 45 seconds. The 160-byte input limit means most notes last 15 seconds. A new note can replace the previous one before its timer expires. A repeated frame does not restart the timer or redisplay an expired note. Closing drops active state, including drafts. No conversation, keys or identity profile are written to app storage. Android is asked to block screenshots, backups, autofill, content capture and personalized keyboard learning. These controls do not guarantee erasure of memory, OS artifacts, keyboard data or copies made by a recipient.
+**Message timers.** Use Note 0.4 on both phones. The timers are part of the verified setup, so earlier versions cannot join. If the two people choose different times, both get 15 seconds. Each text counts down independently from when that phone sends or first receives it. A new message leaves the earlier ones visible until their own deadlines. The app rejects a paste over 160 UTF-8 bytes and retains the previous draft for review.
+
+**Taps.** A new verified text briefly shows **New** and requests a gentle tap on supported devices. Tap **Taps on** in the room to mute your phone. Repeated frames cannot restart the timer, redisplay a text or cause extra taps. Android’s system settings may suppress haptics.
+
+**Leaving.** Each phone clears its own session, including drafts, when you leave or after five minutes. In this Android-only experiment the devices exchange advertisements. One device going quiet cannot tell the other to erase its screen. Tap **End** on both phones to close both rooms immediately. No conversation, keys or identity profile are written to app storage. Android is asked to block screenshots, backups, autofill, content capture and personalized keyboard learning. These controls cannot guarantee erasure of memory, OS artifacts, keyboard data or copies made by a recipient.
 
 Nearby radios can observe timing, identifiers and packet sizes. The room code is for filtering. Always compare the second number shown by Note. A previously unseen note could be delayed within the same live session. The protocol is experimental and unaudited. Use neither app for emergency, high-stakes or confidential communication. The web demo runs both simulated participants on one page. It does not communicate with the APKs. Browser copies or screenshots are outside its control.
 

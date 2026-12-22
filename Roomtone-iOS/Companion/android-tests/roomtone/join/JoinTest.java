@@ -77,6 +77,15 @@ public class JoinTest {
         Field f=Main.class.getDeclaredField(key);f.setAccessible(true);return f.get(a);
     }
     static TextView v(Main a,String key)throws Exception{return (TextView)value(a,key);}
+    static String bubble(Main a,boolean mine)throws Exception{
+        android.widget.LinearLayout stack=(android.widget.LinearLayout)value(a,"thread");
+        for(int i=stack.getChildCount()-1;i>=0;i--){
+            android.widget.LinearLayout row=(android.widget.LinearLayout)stack.getChildAt(i);
+            if(((Exchange.Message)row.getTag()).mine==mine)
+                return ((android.widget.TextView)row.getChildAt(1)).getText().toString();
+        }
+        return "—";
+    }
     static String text(Main a,String key)throws Exception{return v(a,key).getText().toString();}
     static Exchange exchange(Main a)throws Exception{return (Exchange)value(a,"exchange");}
     static void tick(long ms){shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms));}
@@ -111,8 +120,9 @@ public class JoinTest {
         final UUID service;
         Gatt gatt;
         BluetoothGattCharacteristic output;
-        Phone()throws Exception{
-            peer=new ProcessBuilder(System.getProperty("roomtone.swift"),"--peer",Build.VERSION.SDK_INT>=33?"--wide":"--small").redirectError(ProcessBuilder.Redirect.INHERIT).start();
+        Phone()throws Exception{this(false);}
+        Phone(boolean longer)throws Exception{
+            peer=new ProcessBuilder(System.getProperty("roomtone.swift"),"--peer",Build.VERSION.SDK_INT>=33?"--wide":"--small",longer?"--long":"--short").redirectError(ProcessBuilder.Redirect.INHERIT).start();
             from=new BufferedReader(new InputStreamReader(peer.getInputStream(),StandardCharsets.UTF_8));
             to=new PrintWriter(peer.getOutputStream(),true);
             String[] ids=from.readLine().split(" ");
@@ -182,7 +192,11 @@ public class JoinTest {
         BluetoothAdapter ad=launch(a);
         try(Phone host=new Phone()){
             host.open(a,ad);
+            assertNotEquals(android.view.HapticFeedbackConstants.CLOCK_TICK,
+                shadowOf((View)value(a,"root")).lastHapticFeedbackPerformed());
             incomingCheck(a,host);
+            assertEquals(android.view.HapticFeedbackConstants.CLOCK_TICK,
+                shadowOf((View)value(a,"root")).lastHapticFeedbackPerformed());
             android.widget.EditText entry=(android.widget.EditText)v(a,"draft");
             entry.setText("Keep me");
             for(String tooBig:new String[]{"🌳".repeat(41),"x".repeat(161),"x".repeat(50_000),"x".repeat(75_000)}){
@@ -209,7 +223,7 @@ public class JoinTest {
             assertEquals(Exchange.DELIVERED,exchange(a).status);
             host.run(15400);
             assertEquals("none",host.command("received"));
-            assertEquals("—",text(a,"incoming"));assertEquals("—",text(a,"outgoing"));
+            assertEquals("—",bubble(a,false));assertEquals("—",bubble(a,true));
             snap(a,"cleared");
             assertEquals(2,exchange(a).confirmedCount);assertEquals(2,exchange(a).sentCount);
             assertEquals(1,exchange(a).receivedCount);
@@ -227,10 +241,35 @@ public class JoinTest {
     }
     static void incomingCheck(Main a,Phone host)throws Exception{
         host.incoming(host.command("send"));host.run(700);
-        assertEquals("Meet at the café?",text(a,"incoming"));
+        assertEquals("Meet at the café?",bubble(a,false));
         assertEquals("yes",host.command("delivery"));
         v(a,"draft").setText("Yes ☁");v(a,"send").performClick();host.run(700);
         assertEquals(Exchange.DELIVERED,exchange(a).status);snap(a,"conversation");
+    }
+    @Test public void longRoom()throws Exception{
+        ActivityController<Main> ac=Robolectric.buildActivity(Main.class).setup();Main a=ac.get();
+        BluetoothAdapter ad=launch(a);
+        try(Phone host=new Phone(true)){
+            host.open(a,ad);
+            assertEquals(35,exchange(a).seconds);assertTrue(text(a,"heading").contains("35"));
+            assertEquals("0",host.command("taps"));
+            v(a,"tapSwitch").performClick();assertEquals("Taps off",text(a,"tapSwitch"));
+            incomingCheck(a,host);
+            assertEquals("1",host.command("taps"));
+            host.run(1100);
+            host.incoming(host.command("send"));host.run(700);
+            assertEquals(3,exchange(a).messages.size());
+            assertNotEquals(android.view.HapticFeedbackConstants.CLOCK_TICK,
+                shadowOf((View)value(a,"root")).lastHapticFeedbackPerformed());
+            snap(a,"overlap");
+            host.run(15500);assertEquals(3,exchange(a).messages.size());
+            host.run(16800);assertEquals(2,exchange(a).messages.size());
+            host.run(3500);assertTrue(exchange(a).messages.isEmpty());
+            assertEquals(0,((android.widget.LinearLayout)value(a,"thread")).getChildCount());
+            assertEquals("1",host.command("taps"));
+            v(a,"finish").performClick();assertNull(exchange(a));assertNull(value(a,"thread"));
+        }
+        ac.pause().stop().destroy();
     }
     @Test public void stalledWriteEnds()throws Exception{
         ActivityController<Main> ac=Robolectric.buildActivity(Main.class).setup();Main a=ac.get();

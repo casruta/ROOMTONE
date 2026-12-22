@@ -9,9 +9,9 @@ A foreground Bluetooth messenger for two nearby people. Notes opens first. Each 
 | Trial | First iPhone | Second iPhone | Android 12+ as second phone |
 | --- | --- | --- | --- |
 | Notice each other, exchange timing patterns, measure reception | Roomtone → Presence | Roomtone → Presence | Roomtone Presence 0.4, with LE Coded off |
-| Exchange short encrypted text | Roomtone → Notes → Host | Roomtone → Notes → Join | Roomtone Join 0.1 |
+| Exchange short encrypted text | Roomtone → Notes → Host | Roomtone → Notes → Join | Roomtone Join 0.2 |
 
-Both iPhones use the same project. The earlier Android Roomtone Note app uses extended advertisements and cannot join the iPhone notes room. The optional Android companion is included as source under `Companion`. Its APK is a separate test download.
+Use version 0.2 on both phones. Earlier builds cannot join a room with the new timers. Both iPhones use the same project. The separate Android Roomtone Note app uses extended advertisements and cannot join the iPhone notes room. The optional Android companion is included as source under `Companion`. Its APK is a separate test download.
 
 **Try it on one screen first.** Open [the offline walkthrough](Documentation/Roomtone-iPhone.html) in a current browser. It simulates both participants on one page. It uses no Bluetooth. If a file viewer disables scripts, the installation guide remains readable. A browser with Web Crypto is required for the simulated notes.
 
@@ -35,11 +35,15 @@ Choose a fresh six-digit room code. If one person enters Sana and Arun, the othe
 
 ### Notes
 
-One iPhone selects **Host**. The other phone chooses **Join**. Compare the new number shown on both screens in person. Both people should tap **The numbers match** only when all six digits agree. End if unsure. The meeting closes if verification takes more than 90 seconds.
+One iPhone selects **Host** and chooses **15 seconds** (default) or **35 seconds** per text. The other phone chooses **Join**. Check the timer and compare the new number shown on both screens in person. Both people should tap **The numbers match** only when all six digits agree. End if unsure. The meeting closes if verification takes more than 90 seconds.
 
 Type a note or tap a word. **Each message is limited to 160 UTF-8 bytes**. That is 160 ASCII characters, 80 precomposed é characters or 40 four-byte emoji. Some visible symbols combine several characters. The live counter measures bytes. An oversized edit leaves the old draft in place and blocks sending until you review or edit it. A 50 KB or 75 KB paste is rejected in full. There is no file transfer or automatic splitting into multiple notes.
 
-Only the latest note from each person is visible. A short note clears after 15 seconds. Longer notes receive extra reading time with a 45-second ceiling. Replacement or ending the session clears them earlier. A receipt means the other app processed the note. With no receipt, delivery is unknown. An expired note never comes back because of a repeat.
+Each text counts down separately from the moment it appears on that phone. Quick follow-ups leave earlier messages visible until their timers run out. A receipt means the other app processed the note. With no receipt, delivery is unknown. A retry never restarts the timer or brings an expired message back.
+
+**Gentle tap on new messages** is on by default. The receiving phone requests one light tap per new verified text and briefly labels it **New**. Sending, receipts and retries stay silent. Tap **Taps on** to mute your phone for this room. The setting resets when you end the room. Haptics depend on hardware and system settings. There is no beep, push notification or lock-screen preview.
+
+The room lasts at most five minutes from the start of setup on each phone, including verification. Sending stops when there is too little time for another full countdown. **End** clears the local room, including drafts, immediately. The partner’s phone clears on detecting a disconnect or at its own deadline. Both people can tap **End** to clear both screens immediately.
 
 ### Test note delivery over distance
 

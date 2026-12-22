@@ -28,11 +28,12 @@ public final class PhonePeer {
     }
     public static void main(String[] args)throws Exception{
         for(String code:args) {
-            Exchange e=new Exchange(code,"Sana","Arun",0);
+            Exchange e=new Exchange(code,"Sana","Arun",0,Protocol.LONG);
             try{
                 System.out.println(e.theirs.toString()+" "+Fragments.WRITE+" "+Fragments.NOTIFY);
                 emit(e.air(0));e.accept(read(),100);
                 System.out.println(e.digits());
+                System.out.println(e.seconds);
                 if(!"match".equals(input.readLine())||!e.confirm(300))throw new AssertionError("comparison");
                 emit(e.air(400));e.accept(read(),500);
                 if(!e.ready()||!e.send("Meet at the café?",4000))throw new AssertionError("confirmation");

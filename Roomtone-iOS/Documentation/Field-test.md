@@ -8,10 +8,17 @@ Keep this sheet separate from the phones so you can leave both apps open. Use on
 - [ ] Pick fresh names and a room code. Reverse the name order on phone 2. Allow Bluetooth and keep the apps in the foreground.
 - [ ] Start one metre apart. In Presence, each phone takes a turn announcing, going quiet and listening. Expect a delay of around two seconds after the last detection.
 - [ ] Try Count B, three short bursts. Wait for eight seconds of silence and check the reading. Repeat with Checked and Words. Select the same code on both screens.
-- [ ] For Notes, choose Host on one iPhone. Join on the other phone. Compare and confirm the second number in person. Never approve a mismatch.
+- [ ] For Notes, update both phones to 0.2. Choose Host and 15 seconds on one iPhone. Join on the other phone. Compare the timer and the second number in person. Never approve a mismatch.
 - [ ] Send a harmless short note in each direction. Check the receipt and wait for the note to clear. Try a 161-byte paste. The previous draft should remain unchanged and sending should be blocked until review or correction.
 
-## Test real message delivery first
+## Check the countdown and taps
+
+- [ ] With device haptics enabled, send “OK” twice about three seconds apart, waiting for the first receipt. The recipient should feel two light taps. Both copies should appear with separate countdowns. Check that the first clears about three seconds before the second.
+- [ ] Mute the recipient using **Taps on**. Send another message. Look for **New** and check that it arrives without a tap. Reply in the other direction and check that the other phone still taps. Neither phone should beep.
+- [ ] End and start a new room with 35 seconds. Check both timers before confirming. After 16 seconds the first message should still be visible. Wait for 35 seconds after arrival and check that it disappears.
+- [ ] Near the five-minute limit, check that sending stops when a full timer no longer fits. Leave a harmless unsent draft and confirm that setup returns with no text when time runs out.
+
+## Test real message delivery
 
 After verifying together, move to the test distance. Open **Delivery check** in Notes on both phones. Reset both counters, then send **OK** five times from phone 1. Wait for the receipt or a delivery-unknown status each time. Send five from phone 2 the same way. Use the receiver’s count and the sender’s confirmed count for each direction. All notes count, including replies. There is no automatic test traffic.
 

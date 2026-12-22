@@ -72,13 +72,29 @@ article,.lab{padding:24px 26px;background:var(--white);border-radius:26px;border
 summary{cursor:pointer;font-size:15px;font-weight:650;color:var(--teal);padding:10px 0}
 details p{max-width:85ch}
 #meeting>.row{margin-bottom:12px}
+#notes.in-room .lead{margin:18px 0 2px}
+#notes.in-room .lead h1{font-size:24px;letter-spacing:-.04em}
+#notes.in-room .lead p,#notes.in-room .micro{display:none}
 #verify p,.steps p{margin:5px 0 18px}
 #chat h2,#verify h2,.note p,.note div{overflow-wrap:anywhere}
 .digits{font:650 clamp(27px,5.4vw,42px)/1.2 ui-monospace,SFMono-Regular,monospace;color:var(--teal);text-align:center;background:var(--mint);border-radius:15px;margin:18px 0;padding:23px 8px;letter-spacing:.03em}
-#chat h2{margin-bottom:15px}
-.note{background:var(--paper);border-radius:16px;padding:13px 15px;margin-bottom:10px}
-.note.mine{background:var(--mint)}
-.note p{font-size:19px;font-weight:580;color:var(--ink);margin:4px 0;white-space:pre-wrap}
+.timer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:19px 0;margin-top:22px;border-block:1px solid var(--line)}
+.timer p{font-size:14px;margin-top:2px}
+.timer [role=group]{display:flex;background:var(--soft);gap:4px;border-radius:16px;padding:4px}
+.timer button,.tap{padding:10px 13px;font-size:14px;min-height:44px;white-space:nowrap;border-radius:12px}
+.timer button[aria-pressed=true]{color:white;background:var(--ink)}
+.tap{min-width:90px;color:var(--sub);flex-shrink:0}
+.tap[aria-pressed=true]{background:var(--mint);color:var(--teal)}
+#chat .row>div{min-width:0}
+#time,.thread .tiny{font-variant-numeric:tabular-nums}
+.thread{display:flex;flex-direction:column;align-items:flex-start;gap:9px;height:clamp(215px,32vh,350px);overflow:auto;margin-top:13px;padding:12px 4px;border-block:1px solid var(--line)}
+.thread .empty{align-self:center;margin:auto;text-align:center;max-width:25ch;overflow-wrap:anywhere;font-size:15px}
+.note{background:var(--paper);border-radius:16px 16px 16px 4px;padding:10px 13px;max-width:91%;flex-shrink:0}
+.note.mine{background:var(--mint);border-radius:16px 16px 4px 16px;align-self:flex-end}
+.note p{font-size:18px;font-weight:580;color:var(--ink);margin:2px 0;white-space:pre-wrap}
+.note .tiny{font-size:13px}
+.note.fresh .tiny{font-weight:650;color:var(--teal)}
+.note.fresh{box-shadow:inset 3px 0 var(--teal)}
 #chat input{margin:16px 0 9px}
 .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:12px}
 .quick button{font-size:14px;padding:8px 4px;min-height:44px}
@@ -100,6 +116,10 @@ footer{font-size:12px;color:var(--sub);margin:32px 0 20px;border-top:1px solid v
  #chat{grid-template-columns:1fr}.quick{gap:6px}
 }
 @media(max-width:570px){
+ .timer{gap:10px;padding:14px 0;margin-top:15px}
+ .timer [role=group]{width:100%}.timer button{flex:1;padding-inline:4px}
+ #time{font-size:13px}#meeting>.row{gap:6px}#end{font-size:13px}
+ .thread{height:218px}
  header{height:64px}.brand{font-size:20px;gap:7px}.brand svg{width:33px}.brand span{font-size:14px}
  .badge{padding:5px 9px;font-size:11px}nav{gap:20px}nav button{font-size:14px;min-height:43px}
  #radios,#verify .pair{grid-template-columns:1fr}

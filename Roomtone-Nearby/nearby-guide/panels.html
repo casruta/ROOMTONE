@@ -7,8 +7,8 @@
 </details>
 </section>
 <section id="notes" hidden>
-<h1>A note in one announcement</h1>
-<p class="lead">Try two phones on this page. They exchange temporary keys and encrypted messages. This local simulation skips the physical radio.</p>
+<h1>A room for two</h1>
+<p class="lead">Try a temporary chat on two simulated Android phones. They exchange short encrypted texts in memory. This page uses no Bluetooth.</p>
 <div class="card" id="join">
 <h2>Choose both names</h2>
 <p class="helper">Enter the short names you want on the two screens. Choose six digits just for this demonstration.</p>
@@ -16,11 +16,14 @@
 <label>Phone 1<input type="text" autocomplete="off" id="aName" placeholder="First name" maxlength="24" spellcheck="false"></label>
 <label>Phone 2<input type="text" autocomplete="off" id="bName" placeholder="Other name" maxlength="24" spellcheck="false"></label>
 <label class="full">Shared room code<input id="room" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="Six digits"></label>
+<label>Phone 1 timer<select id="timer0"><option value="15">15 seconds</option><option value="35">35 seconds</option></select></label>
+<label>Phone 2 timer<select id="timer1"><option value="15">15 seconds</option><option value="35">35 seconds</option></select></label>
 <button class="primary full" id="meet">Simulate meeting</button>
 </div><p class="helper field-error" id="joinError" role="status"></p>
 </div>
 <div class="card" id="approve" hidden>
-<h2>Check both numbers</h2><p class="helper">Each side computed a number from the two temporary keys. In person, compare the screens before confirming.</p>
+<h2>Check both numbers</h2><p class="helper">Compare the screens in person before confirming. Both devices use the shorter timer.</p>
+<p id="agreed"></p>
 <div class="channels compare-card">
 <div class="device"><div id="leftName" class="tag"></div><div id="leftCode" class="check-read"></div></div>
 <div class="device"><div id="rightName" class="tag"></div><div id="rightCode" class="check-read"></div></div>
@@ -33,9 +36,9 @@
 <label class="dropBox"><input type="checkbox" id="skipAck" autocomplete="off">Drop the next stand-alone receipt</label>
 <p id="network" role="status"></p><p class="helper" id="deadline"></p>
 </div>
-<div class="callout"><b>Only the latest note in each direction stays on screen.</b> Notes expire after a short reading interval. Switching tabs, hiding the page or ending the session clears the demo. Use harmless test text. Browsers, keyboards and observers may keep their own copies.</div>
+<div class="callout"><b>Each text disappears after 15 or 35 seconds.</b> Both phones must choose 35 for the longer timer. “Tap” marks a simulated nudge. Changing tabs, hiding the page or ending the session clears the demo. Use test text only. Browsers, keyboards and observers may keep copies.</div>
 <details><summary>Use Roomtone Note on two phones</summary>
-<p>Use the same Roomtone Note 0.3 build on both Android 12+ devices. Both phones need extended BLE advertising with at least 217 bytes of advertising capacity, plus scanning. Tap <b>Check phone</b> before entering anything. Set the same radio option. Leave <b>LE Coded</b> off at first. The app checks local capabilities and requests Nearby devices permission.</p>
+<p>Use Roomtone Note 0.4 on both Android 12+ devices. Both phones need extended BLE advertising with at least 217 bytes of advertising capacity, plus scanning. Tap <b>Check phone</b> before entering anything. Set the same radio option. Leave <b>LE Coded</b> off at first. The app checks local capabilities and requests Nearby devices permission.</p>
 <p>Use different names and the same new room code, with the name order reversed. Both tap <b>Meet nearby</b>. Compare the six new digits shown on the two phones in person. Both confirm only when the numbers are identical. End and start again if they differ or you cannot verify the other screen.</p>
 <p>Up to 160 bytes of UTF-8 text fit in one announcement. The app repeats it for up to nine seconds while waiting for a receipt. A receipt indicates that the partner app processed the note. It cannot tell you that a person read it. A missing receipt leaves delivery unknown.</p>
 <p>A meeting expires after 90 seconds and the whole trial lasts at most five minutes. Keep the apps open. There is no pairing, internet request, account, message database or notification history. The phones use local timers without synchronizing their clocks.</p>

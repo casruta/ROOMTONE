@@ -10,6 +10,8 @@ final class SessionModel: ObservableObject {
 
     @Published var mode = Mode.notes
     @Published var role = Role.host
+    @Published var messageTimer = MessageTimer.fifteen
+    @Published var nudges = true
     @Published var name = ""
     @Published var partner = ""
     @Published var room = ""
@@ -33,8 +35,10 @@ final class SessionModel: ObservableObject {
     private var timer: Timer?
     private var end = 0
     private let clock: () -> Int
+    private let onIncoming: () -> Void
 
-    init(clock: (() -> Int)? = nil) {
+    init(onIncoming: @escaping () -> Void = {}, clock: (() -> Int)? = nil) {
+        self.onIncoming = onIncoming
         let epoch = ContinuousClock.now
         self.clock = clock ?? {
             let parts = epoch.duration(to: .now).components
@@ -86,7 +90,10 @@ final class SessionModel: ObservableObject {
         time = clock()
         end = time + 300_000
         let task: BluetoothLink.Role = mode == .presence ? .presence : (role == .host ? .host : .join)
-        if mode == .notes { notes = NoteSession(id, now: time) }
+        if mode == .notes {
+            // The joiner accepts either duration, displayed before confirmation.
+            notes = NoteSession(id, now: time, timer: role == .host ? messageTimer : .thirtyFive)
+        }
         active = true
         link = BluetoothLink(role: task, local: id.transmit, remote: id.receive, clock: clock) {
             [weak self] in self?.handle($0)
@@ -123,7 +130,8 @@ final class SessionModel: ObservableObject {
             case .seen:
                 if measuring { meter.observe(now) } else { reader.observe(now) }
             case .onAir: perform(sender.didStart(now))
-            case .packet(let data): notes?.receive(data, at: now)
+            case .packet(let data):
+                if notes?.receive(data, at: now) == true && nudges { onIncoming() }
             default: break
             }
             tick(refresh: true)
@@ -143,8 +151,7 @@ final class SessionModel: ObservableObject {
         guard active else { return }
         let before = sender.phase
         let lastResult = reader.result?.expires
-        let lastNote = notes?.received?.expires
-        let lastSent = notes?.sent?.expires
+        let visible = notes?.messages.count
         let delivery = notes?.delivery
         if let notes {
             notes.advance(now)
@@ -155,7 +162,7 @@ final class SessionModel: ObservableObject {
         }
         guard active else { return }
         if refresh || before != sender.phase || lastResult != reader.result?.expires
-            || lastNote != notes?.received?.expires || lastSent != notes?.sent?.expires
+            || visible != notes?.messages.count
             || delivery != notes?.delivery || now / 250 != time / 250 {
             time = now
         }
@@ -273,6 +280,8 @@ final class SessionModel: ObservableObject {
         active = false
         measuring = false
         checking = false
+        messageTimer = .fifteen
+        nudges = true
         code = .words
         letter = 1
         end = 0

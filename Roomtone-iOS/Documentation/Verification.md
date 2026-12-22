@@ -7,11 +7,11 @@ The iPhone application is an unsigned SwiftUI project. Development checks ran on
 | Check | Result |
 | --- | --- |
 | Xcode project, scheme, catalogs, plist and privacy manifest | Project parsed, 13 Swift files and two resources in the app target. No test harness in the target. |
-| Swift XCTest suite with Android reference | 13 tests passed. All 10,742 timing outcomes matched the Java implementation, including rejection and wrong-letter cases. |
-| Swift and Java peer processes | 32 two-way sessions. Both key orderings, comparison digits, explicit approval, UTF-8 text, standalone and carried receipts, and maximum-size transfers matched. |
+| Swift XCTest suite with Android reference | 16 tests passed. All 10,742 timing outcomes matched the Java implementation, including rejection and wrong-letter cases. |
+| Swift and Java peer processes | 32 two-way sessions. Both timers, both key orderings, comparison digits, explicit approval, UTF-8 text, standalone and carried receipts, and maximum-size transfers matched. |
 | Swift interruption trials | 128 test sessions. Of 3,676 notes sent, 2,877 were observed and 1,853 acknowledged. No false acknowledgement, redisplay or timer extension was seen. |
 | Swift controller and Bluetooth delegates | Simulated manual visibility, unmatched room, overflow list, all codes, ten bursts, missing callbacks, queue pressure, wrong subscriber, timeouts, stalled writes and cleanup passed. |
-| Android 12 and 15 framework tests | Six tests passed using Robolectric with a separate Swift host process. They exercised the activity and Swift session code with simulated scans, writes and notifications. The maximum note took 11 values on the minimum link and one on a 182-byte link. |
+| Android 12 and 15 framework tests | Eight tests passed using Robolectric with a separate Swift host process. They exercised simulated scans, writes and notifications, a 35-second room, independent expiry, tap requests, muting and cleanup. The maximum note took 11 values on the minimum link and one on a 182-byte link. |
 | Android companion package | Built for Android 12+, checked alignment and test signature. The manifest requests Bluetooth scan and connect only. |
 | Offline walkthrough | Exercised at widths of 320, 390, 620 and 1,024 pixels in Chromium offline. No external requests. Setup guide accessible with scripts disabled. |
 
@@ -39,7 +39,11 @@ An iPhone host uses the subscribed central’s reported maximum notification siz
 
 The **Delivery check** counts actual sent, processed and acknowledged notes, keeping the most recent receipt delay only. It creates no measurement traffic of its own. The **Send OK** button is a regular two-byte note. Resetting the counters never clears a message, extends a timer or resends anything. A receipt arriving late can update the most recent visible note. Duplicate receipts cannot increase the count. Old receipts after reset do not carry into the next test.
 
-**Display time.** Each phone starts its own timer when it sends or first processes a note. The estimate in milliseconds is `2,000 + max(300 × words, 75 × Unicode scalars)`, bounded to 15,000–45,000. With the 160-byte cap, a normal sentence gets 15 seconds and densely spaced one-letter words can reach about 26 seconds. Replacements and session closure take precedence. A duplicate does not restart the timer.
+**Display time.** The iPhone host chooses 15 or 35 seconds. The joiner accepts either. Version 3 encodes each device’s maximum in the first byte of the existing 92-byte introduction. The two introductions contribute to the keys and comparison digits. The shorter duration applies on both sides. This adds no bytes to a text. A new service identifier keeps earlier builds out of these rooms.
+
+Each text has its own sequence number, arrival time, delivery status and deadline. Each phone starts its countdown at send or first verified arrival. The two clocks need no synchronization. A room expires five minutes after that phone starts hosting or joining, including the time to compare digits. Sending requires enough time for the full countdown. A late arrival can have less time because room closure takes priority. Expired text is removed from the in-memory list, and a repeated frame cannot show it again.
+
+**Arrival feedback.** Only the first successful receipt of a new verified text triggers the local callback. With taps enabled the iPhone app calls `UIImpactFeedbackGenerator(style: .light)` on the main queue. No text is passed into the callback. Incoming bubbles show **New** for two seconds even when taps are muted. Tests count callback invocations for consecutive identical texts, retries, a missing receipt, muting and room closure. The offline walkthrough shows a visual tap marker. Actual haptic strength and timing require physical devices.
 
 ## Two Bluetooth paths
 
@@ -100,6 +104,7 @@ python3 Documentation/Walkthrough/test.py
 - [Apple on advertising keys, overflow and foreground limits](https://developer.apple.com/documentation/corebluetooth/cbperipheralmanager/startadvertising(_:))
 - [Apple on duplicate discovery reports](https://developer.apple.com/documentation/corebluetooth/cbcentralmanagerscanoptionallowduplicateskey)
 - [Apple on transferring data between Bluetooth LE devices](https://developer.apple.com/documentation/corebluetooth/transferring-data-between-bluetooth-low-energy-devices)
+- [Apple’s impact feedback generator](https://developer.apple.com/documentation/uikit/uiimpactfeedbackgenerator)
 - [Apple on Core Bluetooth background behavior](https://developer.apple.com/library/archive/documentation/NetworkingInternetWeb/Conceptual/CoreBluetooth_concepts/CoreBluetoothBackgroundProcessingForIOSApps/PerformingTasksWhileYourAppIsInTheBackground.html)
 - [Tsai and Chen on Android connectionless BLE messaging, 2021](https://doi.org/10.1109/ACCESS.2021.3129251)
 - [Leith and Farrell on Bluetooth measurement variability indoors, 2020](https://arxiv.org/abs/2006.06822)

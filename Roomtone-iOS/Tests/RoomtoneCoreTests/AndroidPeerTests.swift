@@ -45,16 +45,18 @@ final class AndroidPeerTests: XCTestCase {
             transfer &+= 1
         }
         var orders = Set<Bool>()
-        for code in codes {
+        for (index,code) in codes.enumerated() {
             let id = try Identity("Arun","Sana",code:code,for:.notes)
             orders.insert(id.transmit.precedes(id.receive))
-            let app = NoteSession(id, now: 0)
+            let duration: MessageTimer = index.isMultiple(of: 2) ? .fifteen : .thirtyFive
+            let app = NoteSession(id, now: 0, timer: duration)
             let wire = [id.transmit.uuidString, LinkWire.write, LinkWire.notify].joined(separator: " ")
             XCTAssertEqual(try line(), wire.lowercased())
             app.receive(try next(), at: 50)
             try send(app.nextPacket(at: 60))
             let digits = try line()
             XCTAssertEqual(app.digits, digits)
+            XCTAssertEqual(try line(), String(duration.seconds))
             try write("match")
             app.receive(try next(), at: 400)
             XCTAssertTrue(try app.confirm(at: 500))
@@ -62,6 +64,7 @@ final class AndroidPeerTests: XCTestCase {
             XCTAssertTrue(app.ready)
             app.receive(try next(), at: 4_100)
             XCTAssertEqual(app.received?.body, "Meet at the café?")
+            XCTAssertEqual(app.received?.expires, 4_100 + duration.milliseconds)
             try send(app.nextPacket(at: 4_200))
             XCTAssertTrue(try app.send("Yes ☁", at: 4_300))
             try send(app.nextPacket(at: 4_400))
@@ -74,7 +77,9 @@ final class AndroidPeerTests: XCTestCase {
             try send(app.nextPacket(at: 5_300))
             app.receive(try next(), at: 5_600)
             XCTAssertEqual(app.delivery, .delivered)
+            XCTAssertEqual(app.messages.count, 4)
             app.close()
+            XCTAssertTrue(app.messages.isEmpty)
         }
         XCTAssertEqual(orders.count, 2)
         peer.waitUntilExit()

@@ -3,14 +3,14 @@ import XCTest
 @testable import RoomtoneCore
 
 final class NotesTests: XCTestCase {
-    func pair(_ id: String = "029573") throws -> (NoteSession, NoteSession) {
-        let a = NoteSession(try Identity("Arun", "Sana", code: id, for: .notes), now: 0)
-        let b = NoteSession(try Identity("Sana", "Arun", code: id, for: .notes), now: 0)
+    func pair(_ id: String = "029573", timer: MessageTimer = .fifteen) throws -> (NoteSession, NoteSession) {
+        let a = NoteSession(try Identity("Arun", "Sana", code: id, for: .notes), now: 0, timer: timer)
+        let b = NoteSession(try Identity("Sana", "Arun", code: id, for: .notes), now: 0, timer: .thirtyFive)
         return (a,b)
     }
 
-    func match(_ code: String = "029573") throws -> (NoteSession, NoteSession) {
-        let (a,b) = try pair(code)
+    func match(_ code: String = "029573", timer: MessageTimer = .fifteen) throws -> (NoteSession, NoteSession) {
+        let (a,b) = try pair(code,timer:timer)
         XCTAssertFalse(try a.confirm(at: 0))
         XCTAssertFalse(try b.send("Not yet", at: 1))
         let x = try XCTUnwrap(a.nextPacket(at: 2)), y = try XCTUnwrap(b.nextPacket(at: 2))
@@ -22,6 +22,8 @@ final class NotesTests: XCTestCase {
         b.receive(x, at: 4)
         XCTAssertEqual(a.digits?.count, 6)
         XCTAssertEqual(a.digits, b.digits)
+        XCTAssertEqual(a.timer, timer)
+        XCTAssertEqual(b.timer, timer)
         XCTAssertTrue(try a.confirm(at: 10))
         let proof = try XCTUnwrap(a.nextPacket(at: 11))
         XCTAssertEqual(proof.count, 113)
@@ -145,24 +147,107 @@ final class NotesTests: XCTestCase {
         for value in ["", "   ", "\u{2001}", "nav\nline", "\u{202E}x", "x\u{007F}", String(repeating:"🌳",count:41)] {
             XCTAssertFalse(try x.send(value, at: 4_000))
         }
-        XCTAssertEqual(NoteText.lifetime("On my way"), 15_000)
-        let long = String(repeating: "a ", count: 79) + "a"
-        XCTAssertEqual(NoteText.lifetime(long), 26_000)
-        XCTAssertEqual(NoteText.lifetime(String(repeating: "one ", count: 200)), 45_000)
         let full = String(repeating: "🌳", count: 40)
         XCTAssertTrue(try x.send(full, at: 4_001))
         let packet = try XCTUnwrap(x.nextPacket(at: 4_100))
         XCTAssertEqual(packet.count, 181)
         y.receive(packet, at: 4_300)
         XCTAssertEqual(y.received?.body, full)
-        XCTAssertFalse(try y.send(long, at: 280_000))
-        XCTAssertTrue(try y.send("end", at: 285_000))
+        XCTAssertFalse(try y.send("too late", at: 285_001))
+        XCTAssertTrue(try x.send("end", at: 285_000))
         y.advance(300_000)
         XCTAssertTrue(y.closed)
         XCTAssertNil(y.received)
         XCTAssertNil(y.sent)
         XCTAssertNil(y.digits)
         XCTAssertNil(y.nextPacket(at: 300_001))
+    }
+
+    func testSeparateCountdownsAndOnlyNewMessagesSignalArrival() throws {
+        for timer in MessageTimer.allCases {
+            let (a,b) = try match(timer: timer)
+            let body = String(repeating: "a ", count: 79) + "a"
+            XCTAssertTrue(try a.send(body, at: 4_000))
+            let frame = try XCTUnwrap(a.nextPacket(at: 4_000))
+            var invalid = frame
+            invalid[5] ^= 1
+            XCTAssertFalse(b.receive(invalid, at: 4_050))
+            XCTAssertTrue(b.receive(frame, at: 4_100))
+            XCTAssertFalse(b.receive(frame, at: 4_101))
+            XCTAssertFalse(a.receive(try XCTUnwrap(b.nextPacket(at: 4_200)), at: 4_300))
+            XCTAssertTrue(try a.send(body, at: 6_000))
+            let second = try XCTUnwrap(a.nextPacket(at: 6_000))
+            XCTAssertTrue(b.receive(second, at: 6_100))
+            XCTAssertEqual(b.messages.map(\.body), [body,body])
+            XCTAssertEqual(b.messages.map(\.id), [1,2])
+            XCTAssertEqual(a.messages.map(\.delivery), [.delivered,.waiting])
+            XCTAssertEqual(b.messages.map(\.expires), [4_100 + timer.milliseconds,6_100 + timer.milliseconds])
+            XCTAssertFalse(b.receive(frame, at: 6_200))
+            XCTAssertFalse(a.receive(try XCTUnwrap(b.nextPacket(at: 6_210)), at: 6_220))
+            XCTAssertEqual(a.messages.map(\.delivery), [.delivered,.delivered])
+            b.advance(4_099 + timer.milliseconds)
+            XCTAssertEqual(b.messages.count,2)
+            b.advance(4_100 + timer.milliseconds)
+            XCTAssertEqual(b.messages.map(\.id), [2])
+            a.advance(6_000 + timer.milliseconds)
+            XCTAssertTrue(a.messages.isEmpty)
+            b.advance(6_100 + timer.milliseconds)
+            XCTAssertTrue(b.messages.isEmpty)
+            XCTAssertFalse(b.receive(second, at: 6_200 + timer.milliseconds))
+            XCTAssertTrue(b.messages.isEmpty)
+            XCTAssertTrue(try a.send("Bye", at: a.end - timer.milliseconds))
+            XCTAssertFalse(try b.send("Too late", at: b.end - timer.milliseconds + 1))
+            a.close()
+            XCTAssertTrue(a.messages.isEmpty)
+        }
+    }
+
+    func testLateArrivalGetsItsOwnCountdownWithinTheRoomDeadline() throws {
+        for timer in MessageTimer.allCases {
+            let (a,b) = try match(timer: timer)
+            XCTAssertTrue(try a.send("Wait", at: 4_000))
+            let frame = try XCTUnwrap(a.nextPacket(at: 4_000))
+            XCTAssertTrue(b.receive(frame, at: 10_000))
+            let expiry = 10_000 + timer.milliseconds
+            a.advance(expiry - 6_000)
+            b.advance(expiry - 6_000)
+            XCTAssertNil(a.sent)
+            XCTAssertEqual(b.received?.expires, expiry)
+            XCTAssertFalse(b.receive(frame, at: expiry - 1))
+            b.advance(expiry)
+            XCTAssertTrue(b.messages.isEmpty)
+
+            let lastStart = a.end - timer.milliseconds
+            XCTAssertTrue(try a.send("Last", at: lastStart))
+            let last = try XCTUnwrap(a.nextPacket(at: lastStart))
+            XCTAssertTrue(b.receive(last, at: lastStart + 6_000))
+            XCTAssertEqual(b.received?.expires, b.end)
+            b.advance(b.end)
+            XCTAssertTrue(b.closed && b.messages.isEmpty)
+            XCTAssertFalse(b.receive(last, at: b.end + 1))
+            XCTAssertTrue(b.messages.isEmpty)
+        }
+    }
+
+    func testTimerIsBoundToApproval() throws {
+        let (a,b) = try pair(timer:.thirtyFive)
+        let x = try XCTUnwrap(a.nextPacket(at: 0)), y = try XCTUnwrap(b.nextPacket(at: 0))
+        var altered = x
+        altered[0] = 22
+        XCTAssertFalse(b.receive(altered, at: 1))
+        XCTAssertNil(b.digits)
+        altered[0] = 15
+        XCTAssertFalse(a.receive(altered, at: 2)) // our own key with a changed timer
+        XCTAssertNil(a.digits)
+        XCTAssertFalse(b.receive(altered, at: 3))
+        XCTAssertFalse(a.receive(y, at: 4))
+        XCTAssertTrue(try a.confirm(at: 5))
+        XCTAssertTrue(try b.confirm(at: 5))
+        var proof = try XCTUnwrap(a.nextPacket(at: 6))
+        proof[0] = 15
+        XCTAssertFalse(b.receive(proof, at: 7))
+        XCTAssertFalse(a.receive(try XCTUnwrap(b.nextPacket(at: 8)), at: 9))
+        XCTAssertFalse(a.ready || b.ready)
     }
 
     func testDeliveryCheckCountsUniqueNotesAndNeverTransmitsByItself() throws {

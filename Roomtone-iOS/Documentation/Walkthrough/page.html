@@ -56,12 +56,16 @@
 <details class="explain"><summary>What could go wrong?</summary><p>Try B with a missing burst. The other phone counts two and reads A. The Checked code uses four bursts and tests the timing of both signals and gaps. It can reject some damaged patterns. Many missed reports can still give a wrong result.</p><p>In this demonstration a visible burst gives a report every 100 milliseconds. The phone app relies on actual iOS callbacks. Walls, bodies, foreground activity and the radio scheduler can all change what arrives. Waiting longer helps only if a signal sometimes reaches the listener.</p></details>
 </section>
 <section id="notes">
-<div class="lead"><div><h1>A note that fades.</h1><p>Try sending a tiny encrypted note between two simulated phones. You choose both names. No Bluetooth or network is used here.</p></div><div class="micro"><span class="dot"></span>Local simulation<span>· Use test text only</span></div></div>
+<div class="lead"><div><h1>A room for two.</h1><p>Try a five-minute chat between two simulated phones. Each text disappears on its own timer. The room closes when you leave.</p></div><div class="micro"><span class="dot"></span>Local simulation<span>· Use test text only</span></div></div>
 <div class="lab" id="setup">
  <div class="form">
   <label>Host name<input type="text" id="host" autocomplete="off" spellcheck="false" placeholder="Your name" maxlength="24"></label>
   <label>Joiner name<input type="text" id="guest" autocomplete="off" spellcheck="false" placeholder="Their name" maxlength="24"></label>
   <label>Room code<input id="room" inputmode="numeric" type="password" maxlength="6" autocomplete="off" placeholder="Six digits"></label>
+ </div>
+ <div class="timer">
+  <div><strong>Message timer</strong><p>The host chooses how long each text stays visible.</p></div>
+  <div role="group" aria-label="Message timer"><button id="short" aria-pressed="true">15 seconds</button><button id="long" aria-pressed="false">35 seconds</button></div>
  </div>
  <div class="row endrow"><span id="joinError" role="status">On real phones, reverse the names and use the same six digits.</span><button id="meet" class="primary">Start simulation</button></div>
 </div>
@@ -77,7 +81,8 @@
  <p id="state" role="status"></p>
 </div>
 <details class="explain"><summary>How small is a note?</summary><p>“OK” takes two UTF-8 bytes. Encryption and the delivery header bring it to 23 bytes. A phone that accepts at least 23 bytes per Bluetooth value can send that in one write. On the smallest supported link the app uses two writes totalling 27 bytes. Radio overhead, setup, retries and the receipt are additional.</p></details>
-<details class="explain"><summary>What does the confirmation mean?</summary><p>The second number is derived from both phones’ temporary keys. Comparing it with the other person helps check who joined. The initial six-digit room code is only a discovery filter.</p><p>Each note can contain up to 160 UTF-8 bytes. Each phone shows its latest outgoing and incoming notes for 15–45 seconds, or until replaced or cleared. A delivery receipt confirms processing by the other app. Someone could still photograph the screen or keep a copy.</p></details>
+<details class="explain"><summary>How do the timers and taps work?</summary><p>Each text gets 15 or 35 seconds from the moment it appears on that phone, unless the room closes first. A new text does not erase earlier ones. When less than a full timer remains, sending pauses until you open a new room.</p><p>On iPhone, each new incoming message requests a gentle tap if enabled. You can switch taps off on your own phone. This preview shows the tap on screen. It uses no Bluetooth, network, sound or vibration.</p></details>
+<details class="explain"><summary>What does the confirmation mean?</summary><p>The second number comes from both phones’ temporary keys and timer choices. Comparing it with the other person helps check who joined. The initial six-digit room code only helps the phones find each other.</p><p>Each text can contain up to 160 UTF-8 bytes. A receipt tells you the other phone processed the message. It cannot tell you whether someone read it. Someone could still photograph the screen or keep a copy.</p></details>
 </section>
 <section id="install" hidden>
 <div class="lead"><div><h1>From demo to iPhone.</h1><p>Use the native app for a Bluetooth trial. Only the setup and installation steps need a Mac and Apple signing.</p></div><div class="micro"><span class="dot"></span>iPhone · iOS 16+<span>· Android companion · 12+</span></div></div>
@@ -85,7 +90,7 @@
  <div><span>01</span><div><h2>Install from the project</h2><p>On a Mac, unzip the project and open <strong>Roomtone.xcodeproj</strong> in Xcode. Select the Roomtone app target and open <strong>Signing &amp; Capabilities</strong>. Choose a team, leave automatic signing on and give the app a unique bundle identifier.</p><p>Connect your iPhone, trust the Mac, enable Developer Mode if asked, choose that device and press Run. Use Xcode with support for the phone’s iOS version. Repeat for the second iPhone. The project is unsigned and has no App Store or TestFlight listing.</p></div></div>
  <div><span>02</span><div><h2>Choose the other phone</h2><p>Both iPhones run Roomtone. For an Android partner, use <strong>Roomtone Presence</strong> in standard mode for signals, or <strong>Roomtone Join</strong> for notes. The earlier Android Roomtone Note uses a different transport.</p></div></div>
  <div><span>03</span><div><h2>Meet a metre apart</h2><p>Allow Bluetooth on each phone. You can turn off Wi-Fi and cellular service. In airplane mode, turn Bluetooth back on where allowed. Enter two different names in reverse order with the same fresh six digits. Keep both screens awake and unlocked.</p></div></div>
- <div><span>04</span><div><h2>Try both directions</h2><p>In <strong>Presence</strong> both tap Start listening. One taps Announce, then Go quiet. Swap roles. For a word, select Words on both and send Here. For a note, one iPhone chooses Host and the other phone joins. Compare the second number in person before confirming.</p></div></div>
+ <div><span>04</span><div><h2>Try both directions</h2><p>In <strong>Notes</strong>, one iPhone chooses Host and a 15- or 35-second timer. The other phone joins. Compare the second number and timer in person before confirming. Send a text each way and feel for one light tap. For <strong>Presence</strong>, both tap Start listening. One taps Announce, then Go quiet. Swap roles.</p></div></div>
  <div><span>05</span><div><h2>Measure what gets through</h2><p>In Notes, expand Delivery check. Reset on both phones. Tap Send OK five times, waiting for each receipt. Compare the number confirmed with the other phone’s received count. Reverse directions. Try 1, 10 and 30 metres, then 50 or 100 metres outdoors where safe. A separate Range test in Presence counts ten timed bursts. No distance has been verified on physical phones.</p></div></div>
 </div>
 <details class="explain"><summary>Trouble connecting?</summary><p>Keep the app open and check Bluetooth permission in Settings. Swap the names, check the fresh code and choose the same mode on both devices. End and restart on both if a number differs, a device goes to sleep or a room closes. An iPhone can host or join. Roomtone Join on Android only joins.</p></details>

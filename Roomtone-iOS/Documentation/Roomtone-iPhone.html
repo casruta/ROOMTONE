@@ -81,13 +81,29 @@ article,.lab{padding:24px 26px;background:var(--white);border-radius:26px;border
 summary{cursor:pointer;font-size:15px;font-weight:650;color:var(--teal);padding:10px 0}
 details p{max-width:85ch}
 #meeting>.row{margin-bottom:12px}
+#notes.in-room .lead{margin:18px 0 2px}
+#notes.in-room .lead h1{font-size:24px;letter-spacing:-.04em}
+#notes.in-room .lead p,#notes.in-room .micro{display:none}
 #verify p,.steps p{margin:5px 0 18px}
 #chat h2,#verify h2,.note p,.note div{overflow-wrap:anywhere}
 .digits{font:650 clamp(27px,5.4vw,42px)/1.2 ui-monospace,SFMono-Regular,monospace;color:var(--teal);text-align:center;background:var(--mint);border-radius:15px;margin:18px 0;padding:23px 8px;letter-spacing:.03em}
-#chat h2{margin-bottom:15px}
-.note{background:var(--paper);border-radius:16px;padding:13px 15px;margin-bottom:10px}
-.note.mine{background:var(--mint)}
-.note p{font-size:19px;font-weight:580;color:var(--ink);margin:4px 0;white-space:pre-wrap}
+.timer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:19px 0;margin-top:22px;border-block:1px solid var(--line)}
+.timer p{font-size:14px;margin-top:2px}
+.timer [role=group]{display:flex;background:var(--soft);gap:4px;border-radius:16px;padding:4px}
+.timer button,.tap{padding:10px 13px;font-size:14px;min-height:44px;white-space:nowrap;border-radius:12px}
+.timer button[aria-pressed=true]{color:white;background:var(--ink)}
+.tap{min-width:90px;color:var(--sub);flex-shrink:0}
+.tap[aria-pressed=true]{background:var(--mint);color:var(--teal)}
+#chat .row>div{min-width:0}
+#time,.thread .tiny{font-variant-numeric:tabular-nums}
+.thread{display:flex;flex-direction:column;align-items:flex-start;gap:9px;height:clamp(215px,32vh,350px);overflow:auto;margin-top:13px;padding:12px 4px;border-block:1px solid var(--line)}
+.thread .empty{align-self:center;margin:auto;text-align:center;max-width:25ch;overflow-wrap:anywhere;font-size:15px}
+.note{background:var(--paper);border-radius:16px 16px 16px 4px;padding:10px 13px;max-width:91%;flex-shrink:0}
+.note.mine{background:var(--mint);border-radius:16px 16px 4px 16px;align-self:flex-end}
+.note p{font-size:18px;font-weight:580;color:var(--ink);margin:2px 0;white-space:pre-wrap}
+.note .tiny{font-size:13px}
+.note.fresh .tiny{font-weight:650;color:var(--teal)}
+.note.fresh{box-shadow:inset 3px 0 var(--teal)}
 #chat input{margin:16px 0 9px}
 .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:12px}
 .quick button{font-size:14px;padding:8px 4px;min-height:44px}
@@ -109,6 +125,10 @@ footer{font-size:12px;color:var(--sub);margin:32px 0 20px;border-top:1px solid v
  #chat{grid-template-columns:1fr}.quick{gap:6px}
 }
 @media(max-width:570px){
+ .timer{gap:10px;padding:14px 0;margin-top:15px}
+ .timer [role=group]{width:100%}.timer button{flex:1;padding-inline:4px}
+ #time{font-size:13px}#meeting>.row{gap:6px}#end{font-size:13px}
+ .thread{height:218px}
  header{height:64px}.brand{font-size:20px;gap:7px}.brand svg{width:33px}.brand span{font-size:14px}
  .badge{padding:5px 9px;font-size:11px}nav{gap:20px}nav button{font-size:14px;min-height:43px}
  #radios,#verify .pair{grid-template-columns:1fr}
@@ -176,12 +196,16 @@ footer{font-size:12px;color:var(--sub);margin:32px 0 20px;border-top:1px solid v
 <details class="explain"><summary>What could go wrong?</summary><p>Try B with a missing burst. The other phone counts two and reads A. The Checked code uses four bursts and tests the timing of both signals and gaps. It can reject some damaged patterns. Many missed reports can still give a wrong result.</p><p>In this demonstration a visible burst gives a report every 100 milliseconds. The phone app relies on actual iOS callbacks. Walls, bodies, foreground activity and the radio scheduler can all change what arrives. Waiting longer helps only if a signal sometimes reaches the listener.</p></details>
 </section>
 <section id="notes">
-<div class="lead"><div><h1>A note that fades.</h1><p>Try sending a tiny encrypted note between two simulated phones. You choose both names. No Bluetooth or network is used here.</p></div><div class="micro"><span class="dot"></span>Local simulation<span>· Use test text only</span></div></div>
+<div class="lead"><div><h1>A room for two.</h1><p>Try a five-minute chat between two simulated phones. Each text disappears on its own timer. The room closes when you leave.</p></div><div class="micro"><span class="dot"></span>Local simulation<span>· Use test text only</span></div></div>
 <div class="lab" id="setup">
  <div class="form">
   <label>Host name<input type="text" id="host" autocomplete="off" spellcheck="false" placeholder="Your name" maxlength="24"></label>
   <label>Joiner name<input type="text" id="guest" autocomplete="off" spellcheck="false" placeholder="Their name" maxlength="24"></label>
   <label>Room code<input id="room" inputmode="numeric" type="password" maxlength="6" autocomplete="off" placeholder="Six digits"></label>
+ </div>
+ <div class="timer">
+  <div><strong>Message timer</strong><p>The host chooses how long each text stays visible.</p></div>
+  <div role="group" aria-label="Message timer"><button id="short" aria-pressed="true">15 seconds</button><button id="long" aria-pressed="false">35 seconds</button></div>
  </div>
  <div class="row endrow"><span id="joinError" role="status">On real phones, reverse the names and use the same six digits.</span><button id="meet" class="primary">Start simulation</button></div>
 </div>
@@ -197,7 +221,8 @@ footer{font-size:12px;color:var(--sub);margin:32px 0 20px;border-top:1px solid v
  <p id="state" role="status"></p>
 </div>
 <details class="explain"><summary>How small is a note?</summary><p>“OK” takes two UTF-8 bytes. Encryption and the delivery header bring it to 23 bytes. A phone that accepts at least 23 bytes per Bluetooth value can send that in one write. On the smallest supported link the app uses two writes totalling 27 bytes. Radio overhead, setup, retries and the receipt are additional.</p></details>
-<details class="explain"><summary>What does the confirmation mean?</summary><p>The second number is derived from both phones’ temporary keys. Comparing it with the other person helps check who joined. The initial six-digit room code is only a discovery filter.</p><p>Each note can contain up to 160 UTF-8 bytes. Each phone shows its latest outgoing and incoming notes for 15–45 seconds, or until replaced or cleared. A delivery receipt confirms processing by the other app. Someone could still photograph the screen or keep a copy.</p></details>
+<details class="explain"><summary>How do the timers and taps work?</summary><p>Each text gets 15 or 35 seconds from the moment it appears on that phone, unless the room closes first. A new text does not erase earlier ones. When less than a full timer remains, sending pauses until you open a new room.</p><p>On iPhone, each new incoming message requests a gentle tap if enabled. You can switch taps off on your own phone. This preview shows the tap on screen. It uses no Bluetooth, network, sound or vibration.</p></details>
+<details class="explain"><summary>What does the confirmation mean?</summary><p>The second number comes from both phones’ temporary keys and timer choices. Comparing it with the other person helps check who joined. The initial six-digit room code only helps the phones find each other.</p><p>Each text can contain up to 160 UTF-8 bytes. A receipt tells you the other phone processed the message. It cannot tell you whether someone read it. Someone could still photograph the screen or keep a copy.</p></details>
 </section>
 <section id="install" hidden>
 <div class="lead"><div><h1>From demo to iPhone.</h1><p>Use the native app for a Bluetooth trial. Only the setup and installation steps need a Mac and Apple signing.</p></div><div class="micro"><span class="dot"></span>iPhone · iOS 16+<span>· Android companion · 12+</span></div></div>
@@ -205,7 +230,7 @@ footer{font-size:12px;color:var(--sub);margin:32px 0 20px;border-top:1px solid v
  <div><span>01</span><div><h2>Install from the project</h2><p>On a Mac, unzip the project and open <strong>Roomtone.xcodeproj</strong> in Xcode. Select the Roomtone app target and open <strong>Signing &amp; Capabilities</strong>. Choose a team, leave automatic signing on and give the app a unique bundle identifier.</p><p>Connect your iPhone, trust the Mac, enable Developer Mode if asked, choose that device and press Run. Use Xcode with support for the phone’s iOS version. Repeat for the second iPhone. The project is unsigned and has no App Store or TestFlight listing.</p></div></div>
  <div><span>02</span><div><h2>Choose the other phone</h2><p>Both iPhones run Roomtone. For an Android partner, use <strong>Roomtone Presence</strong> in standard mode for signals, or <strong>Roomtone Join</strong> for notes. The earlier Android Roomtone Note uses a different transport.</p></div></div>
  <div><span>03</span><div><h2>Meet a metre apart</h2><p>Allow Bluetooth on each phone. You can turn off Wi-Fi and cellular service. In airplane mode, turn Bluetooth back on where allowed. Enter two different names in reverse order with the same fresh six digits. Keep both screens awake and unlocked.</p></div></div>
- <div><span>04</span><div><h2>Try both directions</h2><p>In <strong>Presence</strong> both tap Start listening. One taps Announce, then Go quiet. Swap roles. For a word, select Words on both and send Here. For a note, one iPhone chooses Host and the other phone joins. Compare the second number in person before confirming.</p></div></div>
+ <div><span>04</span><div><h2>Try both directions</h2><p>In <strong>Notes</strong>, one iPhone chooses Host and a 15- or 35-second timer. The other phone joins. Compare the second number and timer in person before confirming. Send a text each way and feel for one light tap. For <strong>Presence</strong>, both tap Start listening. One taps Announce, then Go quiet. Swap roles.</p></div></div>
  <div><span>05</span><div><h2>Measure what gets through</h2><p>In Notes, expand Delivery check. Reset on both phones. Tap Send OK five times, waiting for each receipt. Compare the number confirmed with the other phone’s received count. Reverse directions. Try 1, 10 and 30 metres, then 50 or 100 metres outdoors where safe. A separate Range test in Presence counts ten timed bursts. No distance has been verified on physical phones.</p></div></div>
 </div>
 <details class="explain"><summary>Trouble connecting?</summary><p>Keep the app open and check Bluetooth permission in Settings. Swap the names, check the fresh code and choose the same mode on both devices. End and restart on both if a number differs, a device goes to sleep or a room closes. An iPhone can host or join. Roomtone Join on Android only joins.</p></details>
@@ -216,8 +241,8 @@ footer{font-size:12px;color:var(--sub);margin:32px 0 20px;border-top:1px solid v
 <script>// Web Crypto peer for the local demonstration and the Java interoperability test.
 // No device interfaces, persistence or network calls.
 class Wire {
-  static HELLO=1; static READY=2; static BOTH=3; static NOTE=4; static ACK=5;
-  static domain='Roomtone Note v2';
+  static READY=2; static BOTH=3; static NOTE=4; static ACK=5;
+  static domain='Roomtone Note v3';
   static bytes(...blocks){
     const arrays=blocks.map(b=>typeof b==='string'?new TextEncoder().encode(b):new Uint8Array(b));
     const output=new Uint8Array(arrays.reduce((n,b)=>n+b.length,0));
@@ -231,14 +256,15 @@ class Wire {
     const v=(await Wire.hash(Wire.domain,[0],code,[0],Wire.clean(a).toLowerCase(),[0],Wire.clean(b).toLowerCase())).slice(0,16);
     v[6]=(v[6]&15)|128;v[8]=(v[8]&63)|128;return v;
   }
-  static async create(code,me,peer){
+  static async create(code,me,peer,seconds=15){
+    if(![15,35].includes(seconds))throw Error('Unsupported message timer.');
     const w=new Wire();
     w.out=await Wire.direction(code,me,peer);
     w.in=await Wire.direction(code,peer,me);
     w.algorithm={name:'ECDH',namedCurve:'P-256'};
     const keys=await crypto.subtle.generateKey(w.algorithm,false,['deriveBits']);
     w.privateKey=keys.privateKey;
-    w.hello=Wire.bytes([Wire.HELLO],await crypto.subtle.exportKey('spki',keys.publicKey));
+    w.hello=Wire.bytes([seconds],await crypto.subtle.exportKey('spki',keys.publicKey));
     w.serial=0;w.seen=0;w.confirmed=false;
     return w;
   }
@@ -251,7 +277,10 @@ class Wire {
     throw Error('Names must be different.');
   }
   async meet(other){
-    if(!this.privateKey||other.length!==92||other[0]!==1)throw Error('Unexpected introduction.');
+    if(!this.privateKey||other.length!==92||![15,35].includes(other[0])||
+       other.slice(1).every((byte,k)=>byte===this.hello[k+1]))throw Error('Unexpected introduction.');
+    this.seconds=Math.min(this.hello[0],other[0]);
+    this.peerHello=other.slice();
     const key=await crypto.subtle.importKey('spki',other.slice(1),this.algorithm,false,[]);
     const shared=new Uint8Array(await crypto.subtle.deriveBits({name:'ECDH',public:key},this.privateKey,256));
     this.privateKey=null;
@@ -287,6 +316,7 @@ class Wire {
     return Wire.bytes(this.hello,await this.seal(both?Wire.BOTH:Wire.READY,0));
   }
   async checkApproval(other){
+    if(other.length!==113||!this.peerHello?.every((byte,k)=>byte===other[k]))throw Error('Unknown introduction.');
     const m=await this.open(other.slice(92));
     if(![Wire.READY,Wire.BOTH].includes(m.kind)||m.number||m.body)throw Error('Wrong confirmation.');
     this.partnerConfirmed=true;
@@ -306,7 +336,7 @@ class Wire {
     const m=await this.open(frame);
     return m.kind===Wire.ACK&&m.number===this.serial&&!m.body;
   }
-  end(){this.privateKey=this.tx=this.rx=this.hello=this.salt=this.in=this.out=null;}
+  end(){this.privateKey=this.tx=this.rx=this.hello=this.peerHello=this.salt=this.in=this.out=this.seconds=null;}
 }
 </script>
 <script>'use strict';
@@ -456,12 +486,21 @@ rebuild();setInterval(renderSignals,70);
 
 // Independent Web Crypto implementations of the two participants. Nothing
 // crosses a network interface and no Bluetooth capability is requested.
-let people=[],peers=[],entries=[],trialId=0,started=0,verified=false;
+let people=[],peers=[],entries=[],trialId=0,started=0,verified=false,seconds=15;
+function selectTimer(value){
+ seconds=value;
+ $('short').setAttribute('aria-pressed',value===15);
+ $('long').setAttribute('aria-pressed',value===35);
+}
+$('short').onclick=()=>selectTimer(15);
+$('long').onclick=()=>selectTimer(35);
 function stopNotes(reason=''){
  ++trialId;
  for(const p of peers)p.end();
- people=[];peers=[];entries=[];started=0;verified=false;
+ people=[];peers=[];entries=[];started=0;verified=false;selectTimer(15);
+ $('short').disabled=$('long').disabled=false;
  $('chat').replaceChildren();$('chat').hidden=true;$('verify').hidden=false;
+ $('notes').classList.remove('in-room');
  for(const id of ['name0','name1','digits0','digits1','time','state'])show(id,'');
  for(const id of ['host','guest','room'])$(id).value='';
  for(const id of ['confirm0','confirm1']){$(id).disabled=false;show(id,'The numbers match')}
@@ -476,18 +515,20 @@ $('meet').onclick=async()=>{
  }
  if(!/^[0-9]{6}$/.test(code)){show('joinError','Enter six digits.');return}
  if(!globalThis.crypto?.subtle){show('joinError','Open in a browser with Web Crypto support to try Notes.');return}
- const id=++trialId;$('meet').disabled=true;
+ const id=++trialId;$('meet').disabled=$('short').disabled=$('long').disabled=true;
  try{
-  const pair=await Promise.all([Wire.create(code,a,b),Wire.create(code,b,a)]);
+  const pair=await Promise.all([Wire.create(code,a,b,seconds),Wire.create(code,b,a,35)]);
   const check=await Promise.all(pair.map((p,i)=>p.meet(pair[1-i].hello)));
   if(!active(id)){pair.forEach(p=>p.end());return}
-  if(check[0]!==check[1])throw Error();
-  peers=pair;people=[a,b];started=clock();entries=[0,1].map(()=>({sent:0,confirmed:0,received:0}));
+  if(check[0]!==check[1]||!pair.every(p=>p.seconds===seconds))throw Error();
+  peers=pair;people=[a,b];started=clock();
+  entries=[0,1].map(()=>({sent:0,confirmed:0,received:0,messages:[],taps:true}));
   for(let i=0;i<2;i++){
    show('name'+i,people[i]);show('digits'+i,check[i].slice(0,3)+' '+check[i].slice(3));
   }
   for(const key of ['host','guest','room'])$(key).value='';
   $('setup').hidden=true;$('meeting').hidden=false;
+  $('notes').classList.add('in-room');
   show('state','Both participants must confirm. End and clear if the numbers differ.');
   updateNotes();
  }catch{if(active(id))stopNotes('Couldn’t prepare the keys. Try a current browser.')}
@@ -503,17 +544,22 @@ function buildChat(){
  for(let i=0;i<2;i++){
   show('name'+i,'');show('digits'+i,'');
   const card=make('article',$('chat'));
-  make('div',card,i?'Joiner':'Host','eyebrow');
-  make('h2',card,people[i]);
-  for(const direction of ['in','out']){
-   const panel=make('div',card,'','note'+(direction==='out'?' mine':''));
-   make('div',panel,direction==='in'?people[1-i]:'You','eyebrow');
-   const body=make('p',panel,'—','',direction+'Body'+i);
-   body.dir='auto';body.setAttribute('aria-live','polite');
-   make('div',panel,'','tiny',direction+'Meta'+i);
-  }
+  const top=make('div',card,'','row'),name=make('div',top);
+  make('div',name,i?'Joiner':'Host','eyebrow');
+  make('h2',name,people[i]).dir='auto';
+  const tap=make('button',top,'Taps on','tap','tap'+i);
+  tap.setAttribute('aria-label','Arrival taps for '+people[i]);
+  tap.setAttribute('aria-pressed','true');
+  tap.onclick=()=>{
+   const e=entries[i];e.taps=!e.taps;tap.setAttribute('aria-pressed',e.taps);
+   tap.textContent=e.taps?'Taps on':'Taps off';
+  };
+  const thread=make('div',card,'','thread','thread'+i);
+  thread.setAttribute('role','log');thread.setAttribute('aria-label',people[i]+'’s messages');
+  thread.setAttribute('aria-relevant','additions');thread.tabIndex=0;
+  make('p',thread,'Send a text to '+people[1-i]+'. Each one lasts '+seconds+' seconds.','empty','empty'+i);
   const input=make('input',card,'','','draft'+i);
-  input.placeholder='Write a short note';input.autocomplete='off';input.spellcheck=false;
+  input.placeholder='Write a short text';input.autocomplete='off';input.spellcheck=false;
   input.setAttribute('aria-label','Note from '+people[i]);input.oninput=()=>{
    const e=entries[i];
    e.rejected=input.value.length>160||lengthInBytes(input.value)>160;
@@ -539,7 +585,7 @@ function buildChat(){
     const e=entries[i];e.sent=0;e.received=0;e.confirmed=0;updateNotes()
   };
  }
- show('state','Try a short note or tap a word. The newest note from each person replaces their previous one.');
+ show('state','“Tap” shows when the receiving phone would give a gentle nudge. This page stays silent.');
  updateNotes();
 }
 for(let i=0;i<2;i++)$('confirm'+i).onclick=async()=>{
@@ -553,10 +599,19 @@ for(let i=0;i<2;i++)$('confirm'+i).onclick=async()=>{
  }catch{if(active(id))stopNotes('Verification failed. Try again.')}
 };
 const lengthInBytes=text=>Wire.bytes(text).length;
-function lifetime(text){return Math.max(15000,Math.min(45000,2000+Math.max(Wire.clean(text).split(' ').length*300,Array.from(text).length*75)))}
 function allowed(text){
  return text.trim()&&lengthInBytes(text)<=160&&!/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]/u.test(text)
-   &&clock()-started+lifetime(text)<=300000;
+   &&clock()-started+seconds*1000<=300000;
+}
+function display(i,text,mine,now,ack=false){
+ const e=entries[i],thread=$('thread'+i);
+ $('empty'+i).hidden=true;
+ const panel=make('div',thread,'','note '+(mine?'mine':'incoming'));
+ make('div',panel,mine?'You':people[1-i],'eyebrow').dir='auto';
+ make('p',panel,text).dir='auto';
+ const meta=make('div',panel,'','tiny');meta.setAttribute('aria-live','off');
+ e.messages.push({panel,meta,mine,created:now,until:Math.min(started+300000,now+seconds*1000),
+                  detail:mine?(ack?'Received by phone':'Receipt missing'):'Received',tap:!mine&&e.taps});
 }
 async function send(i,text){
  if(!verified||!allowed(text)||entries[i].busy||entries[i].rejected)return;
@@ -567,10 +622,10 @@ async function send(i,text){
   const ack=await local.receipt(seen.receipt);
   if(!active(id))return;
   entries[i].sent++;if(ack)entries[i].confirmed++;entries[j].received++;
-  const until=clock()+lifetime(text);
-  entries[i].out={text,until,detail:ack?'Received by phone':'Receipt missing'};
-  entries[j].in={text:seen.text,until,detail:'Received'};
+  const now=clock();
+  display(i,text,true,now,ack);display(j,seen.text,false,now);
   $('draft'+i).value='';entries[i].draft='';entries[i].busy=false;updateNotes();
+  for(const thread of document.querySelectorAll('#chat .thread'))thread.scrollTop=thread.scrollHeight;
  }catch{if(active(id))stopNotes('The note failed verification. Demo cleared.')}
 }
 function updateNotes(){
@@ -578,25 +633,30 @@ function updateNotes(){
  const now=clock(),left=(verified?300000:90000)-(now-started);
  if(left<=0){stopNotes('Time expired. Demo cleared.');return}
  const t=Math.ceil(left/1000);
- show('time',(verified?'Session':'Verification')+' · '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0'));
+ show('time',(verified?'Room':'Verify')+' · '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')+' · '+seconds+' s per text');
  if(!verified)return;
+ const closing=left<seconds*1000;
+ if(closing)show('state','Room closing soon. There’s too little time for another full countdown.');
  for(let i=0;i<2;i++){
   const e=entries[i],input=$('draft'+i);
-  for(const dir of ['in','out']){
-   if(e[dir]&&now>=e[dir].until)delete e[dir];
-   const current=e[dir];
-   show(dir+'Body'+i,current?current.text:'—');
-   show(dir+'Meta'+i,current?current.detail+' · '+Math.ceil((current.until-now)/1000)+' s left':'No current note');
+  while(e.messages.length&&now>=e.messages[0].until)e.messages.shift().panel.remove();
+  $('empty'+i).hidden=!!e.messages.length;
+  for(const m of e.messages){
+   const fresh=!m.mine&&now-m.created<2000;
+   m.panel.classList.toggle('fresh',fresh);
+   const label=fresh?(m.tap?'New · Tap':'New'):m.detail;
+   const status=label+' · '+Math.ceil((m.until-now)/1000)+' s left';
+   if(m.meta.textContent!==status)m.meta.textContent=status;
   }
   show('bytes'+i,lengthInBytes(input.value)+' / 160 bytes');
   input.disabled=!!e.busy;
   show('summary'+i,'Delivery check · '+e.confirmed+'/'+e.sent+' confirmed');
   show('count'+i,e.received+' received here');
-  $('ok'+i).disabled=e.busy||e.rejected||!!input.value||left<15000;
+  $('ok'+i).disabled=e.busy||e.rejected||!!input.value||closing;
   $('clear'+i).disabled=!!e.busy;
   $('review'+i).hidden=!e.rejected;
   $('send'+i).disabled=e.busy||e.rejected||!allowed(input.value);
-  for(const b of $('quick'+i).children)b.disabled=e.busy||e.rejected||!!input.value||left<15000;
+  for(const b of $('quick'+i).children)b.disabled=e.busy||e.rejected||!!input.value||closing;
  }
 }
 setInterval(updateNotes,200);

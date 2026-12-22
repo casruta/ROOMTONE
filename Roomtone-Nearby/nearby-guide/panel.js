@@ -16,7 +16,7 @@ function selectView(tab){
 tabs.forEach(b=>b.onclick=()=>selectView(b.dataset.tab));
 el('live').open=true;
 const digits=s=>s.slice(0,3)+' '+s.slice(3);
-let peers=[],names=[],states=[],started=0,timer=0,epoch=0,approved=false;
+let peers=[],names=[],states=[],started=0,timer=0,epoch=0,approved=false,seconds=15;
 const time=()=>performance.now();
 const words=['Here','Yes','No','Wait'];
 function endPreview(message=''){
@@ -24,7 +24,9 @@ function endPreview(message=''){
  for(const peer of peers)peer.end();
  peers=[];names=[];states=[];started=0;timer=0;approved=false;
  for(const id of ['aName','bName','room'])el(id).value='';
- for(const id of ['leftName','rightName','leftCode','rightCode','network','deadline'])set(id,'');
+ for(const id of ['leftName','rightName','leftCode','rightCode','network','deadline','agreed'])set(id,'');
+ seconds=15;el('timer0').selectedIndex=el('timer1').selectedIndex=0;
+ el('timer0').disabled=el('timer1').disabled=false;
  el('skipAck').checked=false;el('noteGrid').replaceChildren();
  el('join').hidden=false;el('approve').hidden=true;el('desk').hidden=true;
  el('accept').disabled=el('meet').disabled=false;set('meet','Simulate meeting');
@@ -39,10 +41,12 @@ el('meet').onclick=async()=>{
  el('meet').disabled=true;set('meet','Preparing temporary keys…');
  const current=++epoch;
  try{
-  const [l,r]=await Promise.all([Wire.create(code,a,b),Wire.create(code,b,a)]);
+  el('timer0').disabled=el('timer1').disabled=true;
+  const [l,r]=await Promise.all([Wire.create(code,a,b,+el('timer0').value),Wire.create(code,b,a,+el('timer1').value)]);
   const [x,y]=await Promise.all([l.meet(r.hello),r.meet(l.hello)]);
   if(epoch!==current){l.end();r.end();return;}
-  if(x!==y)throw Error('No match');
+  if(x!==y||l.seconds!==r.seconds)throw Error('No match');
+  seconds=l.seconds;set('agreed','Each message will last '+seconds+' seconds.');
   peers=[l,r];names=[a,b];started=time();
   set('leftName',a);set('rightName',b);set('leftCode',digits(x));set('rightCode',digits(y));
   el('aName').value=el('bName').value=el('room').value='';
@@ -59,16 +63,30 @@ function buildChat(){
  el('noteGrid').replaceChildren();
  for(let i=0;i<2;i++){
   const box=item('section','note-box','',el('noteGrid'));
-  item('h3','',names[i]+' · phone '+(i+1),box);
-  for(const dir of ['in','out']){
-   const block=item('div','read'+(dir==='out'?' mine':''),'',box);
-   item('div','tag',dir==='in'?names[1-i]:'You',block);
-   const line=item('div','body','—',block,dir+'Text'+i);line.setAttribute('dir','auto');line.setAttribute('aria-live','polite');
-   item('div','small','',block,dir+'Status'+i);
-  }
-  const input=item('input','','',box,'draft'+i);input.maxLength=160;input.placeholder='Write a note';input.autocomplete='off';input.spellcheck=false;
+  const top=item('div','btnRow','',box);
+  item('h3','',names[i]+' · phone '+(i+1),top);
+  const tap=item('button','taps','Taps on',top,'taps'+i);
+  tap.setAttribute('aria-pressed','true');
+  tap.setAttribute('aria-label','Arrival taps for '+names[i]);
+  tap.onclick=()=>{
+   const s=states[i];s.taps=!s.taps;tap.setAttribute('aria-pressed',s.taps);
+   tap.textContent=s.taps?'Taps on':'Taps off';
+  };
+  const thread=item('div','thread','',box,'thread'+i);
+  thread.setAttribute('role','log');thread.setAttribute('aria-relevant','additions');thread.tabIndex=0;
+  thread.setAttribute('aria-label',names[i]+'’s messages');
+  item('p','helper','Send a message to '+names[1-i]+'. Each text lasts '+seconds+' seconds.',thread,'empty'+i);
+  const input=item('input','','',box,'draft'+i);input.placeholder='Write a note';input.autocomplete='off';input.spellcheck=false;
   input.setAttribute('aria-label','Note from '+names[i]);
-  input.oninput=()=>controls(i);
+  const review=item('button','helper','Over 160 bytes. Tap to keep the current draft.',box,'review'+i);
+  review.hidden=true;review.onclick=()=>{states[i].rejected=false;controls(i);input.focus()};
+  input.oninput=()=>{
+   const s=states[i];
+   s.rejected=input.value.length>160||Wire.bytes(input.value).length>160;
+   if(s.rejected)input.value=s.draft||'';
+   else s.draft=input.value;
+   controls(i);
+  };
   input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&& !el('send'+i).disabled)sendNote(i,input.value)};
   const row=item('div','btnRow','',box);item('span','small','',row,'length'+i);
   const send=item('button','primary','Send',row,'send'+i);send.onclick=()=>sendNote(i,input.value);
@@ -83,28 +101,37 @@ el('accept').onclick=async()=>{
   const [one,two]=await Promise.all([l.approve(),r.approve()]);
   await Promise.all([l.checkApproval(two),r.checkApproval(one)]);
   if(epoch!==current)return;
-  buildChat();states=[{},{}];approved=true;el('approve').hidden=true;el('desk').hidden=false;
+  states=[0,1].map(()=>({messages:[],taps:true}));buildChat();approved=true;el('approve').hidden=true;el('desk').hidden=false;
   set('network','Tap a word or send your own note. Both phone views are on this page.');
   for(const id of ['leftName','rightName','leftCode','rightCode'])set(id,'');
   refreshChat();
  }catch(e){if(epoch===current)endPreview('Confirmation failed. Please start again.');}
 };
-function lifetime(text){
- return Math.min(45000,Math.max(15000,2000+Math.max(Array.from(text).length*75,Wire.clean(text).split(' ').length*300)));
+function showNote(i,text,mine,now,status){
+ const s=states[i],thread=el('thread'+i);
+ el('empty'+i).hidden=true;
+ const block=item('div','read '+(mine?'mine':'incoming'),'',thread);
+ item('div','tag',mine?'You':names[1-i],block);
+ item('div','body',text,block).dir='auto';
+ const meta=item('div','small','',block);meta.setAttribute('aria-live','off');
+ const note={block,meta,mine,status,created:now,until:Math.min(now+seconds*1000,started+300000),tap:!mine&&s.taps};
+ s.messages.push(note);
+ return note;
 }
 function controls(i){
  const draft=el('draft'+i),s=draft.value,bytes=Wire.bytes(s).length;
  set('length'+i,bytes+' / 160 bytes');
- const unavailable=states[i].busy||states[i].waiting||time()-started>285000;
- el('send'+i).disabled=!!(unavailable||bytes>160||!s.trim()||time()-started+lifetime(s)>300000);
+ el('review'+i).hidden=!states[i].rejected;
+ const unavailable=states[i].rejected||states[i].busy||states[i].waiting||time()-started+seconds*1000>300000;
+ el('send'+i).disabled=!!(unavailable||bytes>160||!s.trim());
  for(const b of el('reply'+i).children)b.disabled=!!(unavailable||s);
 }
 async function sendNote(i,s){
  const current=epoch,j=1-i,text=s.trim();
- if(!approved||!text||Wire.bytes(text).length>160||states[i].busy||states[i].waiting)return;
+ if(!approved||!text||Wire.bytes(text).length>160||states[i].rejected||states[i].busy||states[i].waiting)return;
  const drop=el('skipAck').checked;el('skipAck').checked=false;
  const from=states[i],to=states[j],start=time();
- if(start-started+lifetime(text)>300000)return;
+ if(start-started+seconds*1000>300000)return;
  from.busy=true;controls(i);
  try{
   const a=peers[i],b=peers[j];
@@ -112,14 +139,15 @@ async function sendNote(i,s){
   const got=await b.receive(frame);
   const ack=!drop&&await a.receipt(got.receipt);
   if(epoch!==current)return;
-  el('draft'+i).value='';
-  from.out=text;from.outUntil=start+lifetime(text);
-  to.in=got.text;to.inUntil=time()+lifetime(got.text);
-  from.waiting=!ack;from.timeout=start+9000;from.received=ack;from.busy=false;
-  if(to.waiting&&got.carried===b.serial){to.waiting=false;to.received=true;}
-  from.report=frame.length;
+  el('draft'+i).value='';from.draft='';
+  const now=time();
+  const sent=showNote(i,text,true,now,ack?'Received by phone':'Awaiting receipt');
+  showNote(j,got.text,false,now,'Received');
+  from.waiting=ack?null:sent;from.timeout=start+9000;from.busy=false;
+  if(to.waiting&&got.carried===b.serial){to.waiting.status='Received by phone';to.waiting=null;}
   set('network',frame.length+' bytes including the encrypted text, header and authentication tag. '+(ack?'The receipt arrived.':'The receipt was dropped. A reply can also confirm delivery.'));
   refreshChat();
+  for(const thread of el('noteGrid').querySelectorAll('.thread'))thread.scrollTop=thread.scrollHeight;
  }catch(e){if(epoch===current)endPreview('No note was shown. The message could not be verified.');}
 }
 function refreshChat(){
@@ -130,16 +158,21 @@ function refreshChat(){
  const left=t=>Math.ceil((t-now)/1000)+' s';
  for(let i=0;i<2;i++){
   const s=states[i];
-  if(s.waiting&&now>=s.timeout)s.waiting=false;
-  if(s.in&&now>=s.inUntil){s.in='';s.inUntil=0;}
-  if(s.out&&now>=s.outUntil){s.out='';s.outUntil=0;s.report=0;s.waiting=false;s.received=false;}
-  set('inText'+i,s.in||'—');set('outText'+i,s.out||'—');
-  set('inStatus'+i,s.in?'Received · '+left(s.inUntil):'No current note');
-  const status=s.waiting?'Awaiting receipt':s.received?'Received by phone':'Delivery unknown';
-  set('outStatus'+i,s.out?status+' · '+left(s.outUntil):'No current note');controls(i);
+  if(s.waiting&&now>=s.timeout){s.waiting.status='Delivery unknown';s.waiting=null;}
+  while(s.messages.length&&now>=s.messages[0].until)s.messages.shift().block.remove();
+  el('empty'+i).hidden=!!s.messages.length;
+  for(const m of s.messages){
+   const fresh=!m.mine&&now-m.created<2000;
+   m.block.classList.toggle('fresh',fresh);
+   const detail=fresh?(m.tap?'New · Tap':'New'):m.status;
+   const label=detail+' · '+left(m.until)+' left';
+   if(m.meta.textContent!==label)m.meta.textContent=label;
+  }
+  controls(i);
  }
- if(!states.some(s=>s.in||s.out))set('network','Tap a word or send your own note. Both phone views are on this page.');
- const n=Math.ceil((until-now)/1000);set('deadline','Session ends in '+Math.floor(n/60)+':'+String(n%60).padStart(2,'0')+'.');
+ if(!states.some(s=>s.messages.length))set('network','Tap a word or send your own note. Both phone views are on this page.');
+ if(until-now<seconds*1000)set('network','Time is almost up. Start a new room to send more messages.');
+ const n=Math.ceil((until-now)/1000);set('deadline','Room ends in '+Math.floor(n/60)+':'+String(n%60).padStart(2,'0')+' · '+seconds+' s per text');
 }
 window.addEventListener('pagehide',()=>{endPreview();clearTest();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)endPreview();});

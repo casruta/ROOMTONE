@@ -16,11 +16,11 @@ import javax.crypto.spec.SecretKeySpec;
 
 /** Ephemeral, in-person, two-device experiment. No public infrastructure or durable identity. */
 final class Protocol {
-    static final int HELLO=1,READY=2,BOTH=3,NOTE=4,RECEIPT=5;
+    static final int SHORT=15,LONG=35,READY=2,BOTH=3,NOTE=4,RECEIPT=5;
     static final int KEY_LEN=91, INTRO_LEN=1+KEY_LEN, TAG_LEN=16, HEADER=5, LIMIT=160;
     static final int FRAME_LIMIT=HEADER+TAG_LEN+LIMIT;
     static final int MAX_AD_DATA=18+18+FRAME_LIMIT;
-    private static final byte[] DOMAIN=bytes("Roomtone Note v2");
+    private static final byte[] DOMAIN=bytes("Roomtone Note v3");
     private static final byte[] EMPTY=new byte[0];
     private static byte[] bytes(String s){return s.getBytes(StandardCharsets.UTF_8);}
     static void clear(byte[] data){if(data!=null)Arrays.fill(data,(byte)0);}
@@ -54,12 +54,7 @@ final class Protocol {
         }
         return visible;
     }
-    static long lifetime(String s){
-        // About 200 words/min with a 2 s allowance, plus a fallback for unspaced text.
-        int words=clean(s).split(" ").length;
-        long reading=Math.max(words*300L,s.codePointCount(0,s.length())*75L);
-        return Math.min(45000L,Math.max(15000L,2000L+reading));
-    }
+    static boolean isIntroduction(int kind){return kind==SHORT || kind==LONG;}
     private static byte[] hash(byte[]... blocks)throws GeneralSecurityException{
         MessageDigest d=MessageDigest.getInstance("SHA-256");
         for(byte[] b:blocks)d.update(b);return d.digest();
@@ -86,7 +81,8 @@ final class Protocol {
         private KeyPair pair;
         final UUID me,them;
         final byte[] hello;
-        Introduction(String code,String from,String to)throws GeneralSecurityException{
+        Introduction(String code,String from,String to,int seconds)throws GeneralSecurityException{
+            if(!isIntroduction(seconds))throw new IllegalArgumentException("Unsupported message timer");
             if(!named(clean(from))||!named(clean(to))||!code.matches("[0-9]{6}")||clean(from).equalsIgnoreCase(clean(to)))
                 throw new IllegalArgumentException("Choose distinct names and a six-digit room code.");
             me=direction(code,from,to);them=direction(code,to,from);
@@ -95,10 +91,12 @@ final class Protocol {
             gen.initialize(new ECGenParameterSpec("secp256r1"));pair=gen.generateKeyPair();
             byte[] pub=pair.getPublic().getEncoded();
             if(pub.length!=KEY_LEN)throw new GeneralSecurityException("Unexpected public key format");
-            hello=join(new byte[]{HELLO},pub);
+            // Both type bytes are covered by the transcript. No timer bytes per note.
+            hello=join(new byte[]{(byte)seconds},pub);
         }
         Session accept(byte[] peerHello)throws GeneralSecurityException{
-            if(pair==null||peerHello.length!=INTRO_LEN||peerHello[0]!=HELLO||Arrays.equals(hello,peerHello))
+            if(pair==null||peerHello.length!=INTRO_LEN||!isIntroduction(peerHello[0])||
+                Arrays.equals(Arrays.copyOfRange(hello,1,INTRO_LEN),Arrays.copyOfRange(peerHello,1,INTRO_LEN)))
                 throw new InvalidKeyException();
             byte[] encoding=Arrays.copyOfRange(peerHello,1,INTRO_LEN);
             ECPublicKey peer=(ECPublicKey)KeyFactory.getInstance("EC").generatePublic(new X509EncodedKeySpec(encoding));
@@ -123,10 +121,10 @@ final class Protocol {
         String digits;
         Session(boolean first,byte[] transcript,byte[] shared)throws GeneralSecurityException{
             this.transcript=transcript;
-            byte[] low=hkdf(transcript,shared,bytes("Roomtone Note v2 lower to higher"));
-            byte[] high=hkdf(transcript,shared,bytes("Roomtone Note v2 higher to lower"));
+            byte[] low=hkdf(transcript,shared,bytes("Roomtone Note v3 lower to higher"));
+            byte[] high=hkdf(transcript,shared,bytes("Roomtone Note v3 higher to lower"));
             tx=first?low:high;rx=first?high:low;
-            byte[] match=hkdf(transcript,shared,bytes("Roomtone Note v2 compare"));
+            byte[] match=hkdf(transcript,shared,bytes("Roomtone Note v3 compare"));
             digits=String.format(Locale.ROOT,"%06d",(ByteBuffer.wrap(match).getInt()&0xffffffffL)%1_000_000L);
             clear(match);
         }

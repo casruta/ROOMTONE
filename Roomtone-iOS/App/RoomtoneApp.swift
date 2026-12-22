@@ -20,7 +20,11 @@ struct RoomtoneApp: App {
 
 struct HomeView: View {
     @Environment(\.scenePhase) private var scene
-    @StateObject private var model = SessionModel()
+    // The Bluetooth delegates and this callback run on the main queue.
+    // No sound, notification preview, vibration permission or message payload.
+    @StateObject private var model = SessionModel(onIncoming: {
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    })
     @State private var captured = UIScreen.main.isCaptured
     @State private var help = false
     @State private var hidden = false
@@ -37,20 +41,26 @@ struct HomeView: View {
             } else if scene == .active && !hidden {
                 VStack(spacing: 0) {
                     header
-                    ScrollView {
-                        Group {
-                            if !model.active { SetupView(model: model) }
-                            else if model.mode == .presence { PresenceView(model: model) }
-                            else { NotesView(model: model) }
+                    if model.active && model.notes?.ready == true {
+                        NotesView(model: model)
+                            .padding(.horizontal, 16)
+                            .frame(maxWidth: 560)
+                    } else {
+                        ScrollView {
+                            Group {
+                                if !model.active { SetupView(model: model) }
+                                else if model.mode == .presence { PresenceView(model: model) }
+                                else { NotesView(model: model) }
+                            }
+                            .padding(.horizontal, 20)
+                            .padding(.top, 10)
+                            .padding(.bottom, 32)
+                            .frame(maxWidth: 560)
+                            .frame(maxWidth: .infinity)
                         }
-                        .padding(.horizontal, 20)
-                        .padding(.top, 10)
-                        .padding(.bottom, 32)
-                        .frame(maxWidth: 560)
-                        .frame(maxWidth: .infinity)
+                        .scrollDismissesKeyboard(.interactively)
+                        .id(model.active)
                     }
-                    .scrollDismissesKeyboard(.interactively)
-                    .id(model.active)
                 }
             } else {
                 RoomtoneMark().frame(width: 70, height: 70)

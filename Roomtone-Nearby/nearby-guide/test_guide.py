@@ -30,27 +30,35 @@ with sync_playwright() as play:
         snap('signals');tab('notes');snap('notes')
         fill('#aName','Anna');fill('#bName','Anna');fill('#room','029573');click('#meet')
         assert 'different' in text('#joinError')
-        fill('#bName','Leo');click('#meet')
+        fill('#bName','Leo');page.select_option('#timer0','35');click('#meet')
         page.wait_for_selector('#accept',state='visible')
+        assert '15 seconds' in text('#agreed')
         assert text('#leftCode')==text('#rightCode') and len(text('#leftCode'))==7
         assert page.input_value('#room')==''
         snap('compare')
         click('#accept');page.wait_for_selector('#draft0')
         assert page.is_disabled('#send0')
-        fill('#draft0','💡'*41);assert page.is_disabled('#send0')
+        fill('#draft0','Keep me')
+        for large in ('💡'*41,'x'*161,'x'*50000,'x'*75000):
+            fill('#draft0',large);assert page.is_disabled('#send0')
+            assert page.input_value('#draft0')=='Keep me'
+            click('#review0');assert page.is_enabled('#send0')
         fill('#draft0','Meet at the café?');assert page.is_enabled('#send0')
         click('#skipAck');click('#send0')
-        page.wait_for_function('document.querySelector("#inText1").textContent==="Meet at the café?"')
-        assert 'Awaiting' in text('#outStatus0')
+        page.wait_for_selector('#thread1 .incoming')
+        assert text('#thread1 .incoming .body')=='Meet at the café?'
+        assert 'Awaiting' in text('#thread0 .mine .small')
+        assert 'New · Tap' in text('#thread1 .incoming .small')
         click('#reply1 button:nth-child(2)')
-        page.wait_for_function('document.querySelector("#inText0").textContent==="Yes"')
-        assert 'Received' in text('#outStatus0')
+        page.wait_for_selector('#thread0 .incoming')
+        assert text('#thread0 .incoming .body')=='Yes'
+        assert 'Received' in text('#thread0 .mine .small')
         snap('exchange')
         page.clock.run_for(15500)
-        assert text('#outText0')=='—' and text('#inText0')=='—' and text('#outText1')=='—' and text('#inText1')=='—'
+        assert not page.locator('#noteGrid .read').count()
         click('#skipAck');click('#reply0 button:first-child')
-        page.wait_for_function('document.querySelector("#inText1").textContent==="Here"')
-        page.clock.run_for(9300);assert 'unknown' in text('#outStatus0')
+        page.wait_for_selector('#thread1 .incoming');assert text('#thread1 .incoming .body')=='Here'
+        page.clock.run_for(9300);assert 'unknown' in text('#thread0 .mine .small')
         tab('range')
         assert not page.locator('#draft0').count()
         assert page.input_value('#aName')==''
@@ -67,6 +75,19 @@ with sync_playwright() as play:
         page.select_option('#samplePeriod','5000')
         assert '1600 receipts' in text('#receiptCases')
         tab('notes')
+        page.select_option('#timer0','35');page.select_option('#timer1','35')
+        fill('#aName','Anna');fill('#bName','Leo');fill('#room','245004');click('#meet')
+        page.wait_for_selector('#accept');assert '35 seconds' in text('#agreed')
+        click('#accept');page.wait_for_selector('#draft1')
+        click('#reply0 button:first-child');page.wait_for_selector('#thread1 .incoming')
+        page.clock.run_for(4000);click('#taps1');click('#reply0 button:first-child')
+        page.wait_for_selector('#thread1 .incoming:nth-of-type(2)')
+        assert 'Tap' not in text('#thread1') and 'New' in text('#thread1')
+        snap('overlap')
+        page.clock.run_for(16000);assert page.locator('#noteGrid .read').count()==4
+        page.clock.run_for(15700);assert page.locator('#noteGrid .read').count()==2
+        page.clock.run_for(4000);assert not page.locator('#noteGrid .read').count()
+        click('#stop');assert not text('#noteGrid') and not text('#agreed')
         fill('#aName','Anna');fill('#bName','Leo');fill('#room','945104');click('#meet')
         page.wait_for_selector('#accept',state='visible')
         page.clock.run_for(91000);assert page.is_visible('#join') and 'expired' in text('#joinError')

@@ -1,8 +1,8 @@
 // Web Crypto peer for the local demonstration and the Java interoperability test.
 // No device interfaces, persistence or network calls.
 export class Wire {
-  static HELLO=1; static READY=2; static BOTH=3; static NOTE=4; static ACK=5;
-  static domain='Roomtone Note v2';
+  static READY=2; static BOTH=3; static NOTE=4; static ACK=5;
+  static domain='Roomtone Note v3';
   static bytes(...blocks){
     const arrays=blocks.map(b=>typeof b==='string'?new TextEncoder().encode(b):new Uint8Array(b));
     const output=new Uint8Array(arrays.reduce((n,b)=>n+b.length,0));
@@ -16,14 +16,15 @@ export class Wire {
     const v=(await Wire.hash(Wire.domain,[0],code,[0],Wire.clean(a).toLowerCase(),[0],Wire.clean(b).toLowerCase())).slice(0,16);
     v[6]=(v[6]&15)|128;v[8]=(v[8]&63)|128;return v;
   }
-  static async create(code,me,peer){
+  static async create(code,me,peer,seconds=15){
+    if(![15,35].includes(seconds))throw Error('Unsupported message timer.');
     const w=new Wire();
     w.out=await Wire.direction(code,me,peer);
     w.in=await Wire.direction(code,peer,me);
     w.algorithm={name:'ECDH',namedCurve:'P-256'};
     const keys=await crypto.subtle.generateKey(w.algorithm,false,['deriveBits']);
     w.privateKey=keys.privateKey;
-    w.hello=Wire.bytes([Wire.HELLO],await crypto.subtle.exportKey('spki',keys.publicKey));
+    w.hello=Wire.bytes([seconds],await crypto.subtle.exportKey('spki',keys.publicKey));
     w.serial=0;w.seen=0;w.confirmed=false;
     return w;
   }
@@ -36,7 +37,10 @@ export class Wire {
     throw Error('Names must be different.');
   }
   async meet(other){
-    if(!this.privateKey||other.length!==92||other[0]!==1)throw Error('Unexpected introduction.');
+    if(!this.privateKey||other.length!==92||![15,35].includes(other[0])||
+       other.slice(1).every((byte,k)=>byte===this.hello[k+1]))throw Error('Unexpected introduction.');
+    this.seconds=Math.min(this.hello[0],other[0]);
+    this.peerHello=other.slice();
     const key=await crypto.subtle.importKey('spki',other.slice(1),this.algorithm,false,[]);
     const shared=new Uint8Array(await crypto.subtle.deriveBits({name:'ECDH',public:key},this.privateKey,256));
     this.privateKey=null;
@@ -72,6 +76,7 @@ export class Wire {
     return Wire.bytes(this.hello,await this.seal(both?Wire.BOTH:Wire.READY,0));
   }
   async checkApproval(other){
+    if(other.length!==113||!this.peerHello?.every((byte,k)=>byte===other[k]))throw Error('Unknown introduction.');
     const m=await this.open(other.slice(92));
     if(![Wire.READY,Wire.BOTH].includes(m.kind)||m.number||m.body)throw Error('Wrong confirmation.');
     this.partnerConfirmed=true;
@@ -91,5 +96,5 @@ export class Wire {
     const m=await this.open(frame);
     return m.kind===Wire.ACK&&m.number===this.serial&&!m.body;
   }
-  end(){this.privateKey=this.tx=this.rx=this.hello=this.salt=this.in=this.out=null;}
+  end(){this.privateKey=this.tx=this.rx=this.hello=this.peerHello=this.salt=this.in=this.out=this.seconds=null;}
 }

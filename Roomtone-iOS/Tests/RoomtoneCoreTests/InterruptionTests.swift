@@ -26,6 +26,7 @@ final class InterruptionTests: XCTestCase {
         init(_ app: NoteSession) { session = app }
 
         func check(_ other: Participant, at time: Int) throws {
+            XCTAssertTrue(session.messages.allSatisfy { $0.expires > time })
             if session.delivery == .delivered {
                 let note = try XCTUnwrap(session.sent)
                 XCTAssertTrue(other.processed.contains(note.body))
