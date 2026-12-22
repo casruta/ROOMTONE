@@ -31,7 +31,9 @@ public final class PhonePeer {
             Exchange e=new Exchange(code,"Sana","Arun",0,Protocol.LONG);
             try{
                 System.out.println(e.theirs.toString()+" "+Fragments.WRITE+" "+Fragments.NOTIFY);
-                emit(e.air(0));e.accept(read(),100);
+                emit(e.air(0));e.accept(read(),100);emit(e.air(110));
+                // The iPhone may answer with its key directly, or commit first.
+                if(e.digits()==null)e.accept(read(),120);
                 System.out.println(e.digits());
                 System.out.println(e.seconds);
                 if(!"match".equals(input.readLine())||!e.confirm(300))throw new AssertionError("comparison");

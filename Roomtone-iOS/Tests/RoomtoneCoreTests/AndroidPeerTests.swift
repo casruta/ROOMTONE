@@ -52,8 +52,14 @@ final class AndroidPeerTests: XCTestCase {
             let app = NoteSession(id, now: 0, timer: duration)
             let wire = [id.transmit.uuidString, LinkWire.write, LinkWire.notify].joined(separator: " ")
             XCTAssertEqual(try line(), wire.lowercased())
+            // Cover both orders: commit first, or answer with our key at once.
+            let commitment = app.nextPacket(at: 40)
+            XCTAssertEqual(commitment?.count, NoteKeys.commitmentLength)
             app.receive(try next(), at: 50)
-            try send(app.nextPacket(at: 60))
+            let bothCommit = index % 4 < 2
+            if bothCommit { try send(commitment) } else { try send(app.nextPacket(at: 60)) }
+            app.receive(try next(), at: 70)
+            if bothCommit { try send(app.nextPacket(at: 80)) }
             let digits = try line()
             XCTAssertEqual(app.digits, digits)
             XCTAssertEqual(try line(), String(duration.seconds))

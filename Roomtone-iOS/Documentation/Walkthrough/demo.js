@@ -177,7 +177,8 @@ $('meet').onclick=async()=>{
  const id=++trialId;$('meet').disabled=$('short').disabled=$('long').disabled=true;
  try{
   const pair=await Promise.all([Wire.create(code,a,b,seconds),Wire.create(code,b,a,35)]);
-  const check=await Promise.all(pair.map((p,i)=>p.meet(pair[1-i].hello)));
+  if(!pair.every((p,i)=>p.hold(pair[1-i].commitment)))throw Error();
+  const check=await Promise.all(pair.map((p,i)=>p.meet(pair[1-i].reveal())));
   if(!active(id)){pair.forEach(p=>p.end());return}
   if(check[0]!==check[1]||!pair.every(p=>p.seconds===seconds))throw Error();
   peers=pair;people=[a,b];started=clock();

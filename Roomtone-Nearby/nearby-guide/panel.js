@@ -43,7 +43,8 @@ el('meet').onclick=async()=>{
  try{
   el('timer0').disabled=el('timer1').disabled=true;
   const [l,r]=await Promise.all([Wire.create(code,a,b,+el('timer0').value),Wire.create(code,b,a,+el('timer1').value)]);
-  const [x,y]=await Promise.all([l.meet(r.hello),r.meet(l.hello)]);
+  if(!l.hold(r.commitment)||!r.hold(l.commitment))throw Error('No match');
+  const [x,y]=await Promise.all([l.meet(r.reveal()),r.meet(l.reveal())]);
   if(epoch!==current){l.end();r.end();return;}
   if(x!==y||l.seconds!==r.seconds)throw Error('No match');
   seconds=l.seconds;set('agreed','Each message will last '+seconds+' seconds.');

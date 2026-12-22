@@ -15,8 +15,7 @@ final class Exchange {
     final UUID mine,theirs;
     final long started,ends;
     private final Introduction introduction;
-    private final byte[] hello;
-    private byte[] otherHello,willing,agreed,outgoing,acknowledgment,lastReceived;
+    private byte[] hello,otherHello,willing,agreed,outgoing,acknowledgment,lastReceived;
     private Session session;
     private int serial,seen,carried;
     private long replyUntil,repeatUntil,showAgreementUntil;
@@ -49,7 +48,7 @@ final class Exchange {
     Exchange(String code,String name,String partner,long start,int preference)throws GeneralSecurityException{
         started=start;ends=start+TRIAL_LIMIT;seconds=preference;
         introduction=new Introduction(code,name,partner,preference);
-        mine=introduction.me;theirs=introduction.them;hello=introduction.hello.clone();
+        mine=introduction.me;theirs=introduction.them;
     }
     String digits(){return session==null?null:session.digits;}
     boolean localOK(){return local;}
@@ -93,6 +92,7 @@ final class Exchange {
         byte[] key=Arrays.copyOf(packet,INTRO_LEN);
         if(otherHello==null){
             session=introduction.accept(key);
+            if(hello==null)hello=introduction.reveal();
             seconds=Math.min(hello[0],key[0]);
             otherHello=key;introduction.close();
         }else if(!Arrays.equals(otherHello,key))return;
@@ -107,6 +107,7 @@ final class Exchange {
         if(ended||packet==null||packet.length==0||packet.length>FRAME_LIMIT)return false;
         try{
             int kind=packet[0];
+            if(kind==COMMIT){if(introduction.hold(packet))hello=introduction.reveal();return false;}
             if(isIntroduction(kind)){meet(packet,now);return false;}
             if(!local||session==null||packet.length<HEADER+TAG_LEN)return false;
             int field=ByteBuffer.wrap(packet,1,4).getInt();
@@ -147,7 +148,8 @@ final class Exchange {
     byte[] air(long now){
         tick(now);
         if(ended)return null;
-        if(!local)return hello;
+        // Our key stays hidden until the other phone has committed to its own.
+        if(!local)return hello==null?introduction.commitment:hello;
         if(!peer)return willing;
         if(status==WAITING&&carried==seen)return outgoing;
         if(acknowledgment!=null&&now<replyUntil)return acknowledgment;
@@ -174,6 +176,6 @@ final class Exchange {
         replyUntil=repeatUntil=showAgreementUntil=sentUntil=receivedUntil=0;
         introduction.close();if(session!=null)session.close();session=null;
         for(byte[] frame:new byte[][]{hello,otherHello,willing,agreed,outgoing,acknowledgment,lastReceived})clear(frame);
-        otherHello=willing=agreed=outgoing=acknowledgment=lastReceived=null;
+        hello=otherHello=willing=agreed=outgoing=acknowledgment=lastReceived=null;
     }
 }
