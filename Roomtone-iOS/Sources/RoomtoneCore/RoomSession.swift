@@ -21,7 +21,6 @@ final class RoomSession {
 
     let role: RoomRole
     let me: String
-    let started: Int
     private(set) var state = State.meeting
     private(set) var partner: String?
     private(set) var messages: [Message] { didSet { revision += 1 } }
@@ -43,10 +42,9 @@ final class RoomSession {
     private var signalSerial: UInt32 = 0, signalSeen: UInt32 = 0
 
     /// Messages from an earlier visit stay on screen. They are never sent again.
-    init(_ room: Room, role: RoomRole, me: String, now: Int, history: [Message] = [], version: Int = 0) {
+    init(_ room: Room, role: RoomRole, me: String, history: [Message] = [], version: Int = 0) {
         self.role = role
         self.me = me
-        started = now
         messages = history
         revision = version
         let intro = RoomKeys.Introduction(room, role: role)
@@ -100,7 +98,7 @@ final class RoomSession {
     }
 
     func leave() {
-        guard state == .together else { state = .over; return }
+        guard state == .together else { return }
         farewell = try? keys?.seal(Frame.leave)
         state = .over
         giveUpOnUnsent()

@@ -21,4 +21,4 @@ Room names are forgiving, so “Blue Tent” and “bluetent” are the same roo
 - **Privacy.** Messages are encrypted between the two phones and disappear from your phone when you leave the room. There are no accounts or servers.
 - **Status.** This is a prototype. The logic is tested in simulation, but the app has not been built in Xcode or tried on real phones. Do not count on it in an emergency.
 
-[Test checklist](Roomtone-iOS/Documentation/Field-test.md) · [What was tested](Roomtone-iOS/Documentation/Verification.md) · [Earlier browser experiment](archive/web/README.md)
+[Test checklist](Roomtone-iOS/Documentation/Field-test.md) · [What was tested](Roomtone-iOS/Documentation/Verification.md)
