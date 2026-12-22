@@ -7,15 +7,12 @@ struct RoomView: View {
     @State private var showingNumber = false
 
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 0) {
             header
-            Divider()
             conversation
             if let warning { banner(warning) }
             if model.status != .closed && (model.partner != nil || !model.messages.isEmpty) { composer }
         }
-        .padding(.horizontal, 16)
-        .frame(maxWidth: 560)
         .alert("Safety number", isPresented: $showingNumber) {
             Button("Done", role: .cancel) {}
         } message: {
@@ -43,68 +40,78 @@ struct RoomView: View {
         }
     }
 
-    private var warning: (icon: String, text: String)? {
+    private var warning: String? {
         switch model.range {
         case .good: return nil
-        case .weak: return ("exclamationmark.circle", "The signal is getting weak. Stay closer to \(other) to keep talking.")
-        case .away: return ("moon.zzz", "\(other) isn’t looking at Roomtone right now. Your messages arrive when they come back.")
+        case .weak: return "The signal is getting weak. Stay closer to \(other) to keep talking."
+        case .away: return "\(other) isn’t looking at Roomtone right now. Your messages arrive when they come back."
         case .lost:
-            return ("location.slash", model.stillLooking
+            return model.stillLooking
                 ? "\(other) is still out of range. If you’re already close, check that Roomtone is open on both phones."
-                : "\(other) is out of range. Move closer together. Your messages send when you reconnect.")
+                : "\(other) is out of range. Move closer together. Your messages send when you reconnect."
         }
     }
 
-    private func banner(_ warning: (icon: String, text: String)) -> some View {
-        HStack(spacing: 10) {
-            Image(systemName: warning.icon).accessibilityHidden(true)
-            Text(warning.text).font(.footnote.weight(.medium)).fixedSize(horizontal: false, vertical: true)
+    private var blocks: Int {
+        guard model.status == .together else { return 0 }
+        return model.range == .weak ? 1 : 3
+    }
+
+    /// Black on white turned inside out, so it stands out without another color.
+    private func banner(_ text: String) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Text("!").font(.body.weight(.bold)).accessibilityHidden(true)
+            Text(text).font(.footnote.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
         }
-        .foregroundStyle(model.range == .away ? Ink.text : Ink.warning)
-        .padding(12)
-        .background(Ink.soft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .foregroundStyle(Ink.paper)
+        .padding(.horizontal, 16).padding(.vertical, 12)
+        .background(Ink.text)
         .accessibilityElement(children: .combine)
     }
 
     private var header: some View {
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(room.name).font(.title3.bold()).lineLimit(1)
-                Text(headline).font(.footnote.weight(.medium))
-                    .foregroundStyle(model.range == .weak || model.range == .lost ? Ink.warning
-                        : model.status == .together ? Ink.accent : Ink.sub)
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Text(room.name).font(.title3.weight(.bold)).lineLimit(1)
+                Spacer(minLength: 4)
+                Menu {
+                    Toggle("Tap on new messages", isOn: $model.taps)
+                    if model.safetyNumber != nil {
+                        Button("Show safety number") { showingNumber = true }
+                    }
+                } label: {
+                    Text("•••").font(.callout.weight(.bold)).frame(width: 44, height: 44)
+                }.accessibilityLabel("Room options")
+                Button("Leave") { model.leave() }
+                    .buttonStyle(BlockStyle(wide: false, fill: Ink.onRed, label: Ink.red))
             }
-            Spacer(minLength: 4)
-            Menu {
-                Toggle("Tap on new messages", isOn: $model.taps)
-                if model.safetyNumber != nil {
-                    Button("Show safety number") { showingNumber = true }
-                }
-            } label: {
-                Image(systemName: "ellipsis.circle").font(.title2).frame(width: 44, height: 44)
-            }.accessibilityLabel("Room options")
-            Button("Leave") { model.leave() }
-                .font(.subheadline.bold())
-                .padding(.horizontal, 14).frame(minHeight: 44)
-                .background(Ink.soft, in: Capsule())
+            .foregroundStyle(Ink.onRed)
+            .padding(.horizontal, 16).padding(.vertical, 8)
+            .background(Ink.red.ignoresSafeArea(edges: .top))
+            HStack(spacing: 10) {
+                SignalBlocks(filled: blocks)
+                Text(headline).font(.footnote.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 10)
+            Rule()
         }
-        .padding(.top, 8)
     }
 
     private var conversation: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 14) {
                     if model.messages.isEmpty { opening }
                     ForEach(model.messages) { message in
-                        MessageBubble(message: message).id(message.id)
+                        MessageLine(message: message).id(message.id)
                     }
                     if let problem = model.problem { Caption(problem) }
                     if !model.notice.isEmpty { Caption(model.notice) }
                 }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
             }
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: model.messages.last?.id) { id in
@@ -118,24 +125,24 @@ struct RoomView: View {
 
     /// Shown until the first message.
     private var opening: some View {
-        VStack(spacing: 14) {
-            RoomtoneMark().frame(width: 84, height: 84)
+        VStack(alignment: .leading, spacing: 16) {
             if model.status == .together {
-                Text("Say hello to \(other)").font(.headline)
+                Text("Say hello to \(other).").font(.title3.weight(.bold))
             } else {
-                VStack(spacing: 6) {
-                    Text(room.name).font(.title2.bold()).multilineTextAlignment(.center)
-                    if !room.password.isEmpty { Text("Password: \(room.password)").font(.body) }
-                }
-                Caption(hint).multilineTextAlignment(.center)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Room: \(room.name)")
+                    if !room.password.isEmpty { Text("Password: \(room.password)") }
+                }.font(.title3.weight(.bold))
+                Caption(hint)
+                BlockCursor()
                 if model.hosting, let invitation = model.invitation {
-                    ShareLink(item: invitation) { Label("Share room details", systemImage: "square.and.arrow.up") }
-                        .font(.subheadline.weight(.semibold))
+                    ShareLink(item: invitation) { Text("Share room details") }
+                        .buttonStyle(BlockStyle(fill: Ink.paper, label: Ink.text, edge: Ink.text))
                 }
             }
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 26)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.vertical, 10)
     }
 
     private var hint: String {
@@ -150,33 +157,36 @@ struct RoomView: View {
     }
 
     private var composer: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .bottom, spacing: 6) {
+        VStack(alignment: .leading, spacing: 0) {
+            Rule()
+            HStack(alignment: .bottom, spacing: 8) {
+                Text(">").font(.body.weight(.bold)).foregroundStyle(Ink.redText)
+                    .padding(.vertical, 14).accessibilityHidden(true)
                 TextField("Message", text: $model.draft, axis: .vertical)
                     .lineLimit(1...5).focused($typing).submitLabel(.send)
                     .onChange(of: model.draft) { model.draftChanged($0) }
-                    .padding(.leading, 14).padding(.vertical, 14)
-                Button { model.send() } label: {
-                    Image(systemName: "arrow.up.circle.fill")
-                        .font(.system(size: 35, weight: .medium))
-                        .frame(width: 50, height: 50)
-                }
-                .accessibilityLabel("Send").disabled(!model.canSend)
+                    .padding(.vertical, 14)
+                Button("Send") { model.send() }
+                    .buttonStyle(BlockStyle(wide: false)).disabled(!model.canSend)
+                    .padding(.vertical, 4)
             }
-            .background(Ink.panel, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .padding(.horizontal, 16)
             if model.tooLong {
                 Text("That’s too long for one message. Try sending it in parts.")
-                    .font(.footnote.weight(.medium)).foregroundStyle(Ink.warning)
+                    .font(.footnote.weight(.semibold)).foregroundStyle(Ink.redText)
+                    .padding(.horizontal, 16).padding(.bottom, 10)
             }
         }
-        .padding(.bottom, 6)
     }
 
     private func spaced(_ number: String) -> String { "\(number.prefix(3)) \(number.suffix(3))" }
 }
 
-struct MessageBubble: View {
+/// A line in the conversation, like a printout: who, what, and whether it arrived.
+struct MessageLine: View {
     let message: RoomSession.Message
+
+    private var sender: String { message.mine ? "You" : message.sender }
 
     private var status: String {
         switch message.delivery {
@@ -189,23 +199,18 @@ struct MessageBubble: View {
     }
 
     var body: some View {
-        HStack(spacing: 0) {
-            if message.mine { Spacer(minLength: 40) }
-            VStack(alignment: .leading, spacing: 5) {
-                if !message.mine { Kicker(message.sender) }
-                Text(verbatim: message.body).font(.body)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .textSelection(.enabled)
-                if message.mine {
-                    Text(status).font(.caption)
-                        .foregroundStyle(message.delivery == .failed ? Ink.warning : Ink.sub)
-                }
+        VStack(alignment: .leading, spacing: 3) {
+            Text("\(sender)>").font(.subheadline.weight(.bold))
+                .foregroundStyle(message.mine ? Ink.sub : Ink.redText)
+            Text(verbatim: message.body).font(.body)
+                .fixedSize(horizontal: false, vertical: true)
+                .textSelection(.enabled)
+            if message.mine {
+                Text(status).font(.caption)
+                    .foregroundStyle(message.delivery == .failed ? Ink.redText : Ink.sub)
             }
-            .padding(13)
-            .background(message.mine ? Ink.mint : Ink.panel,
-                        in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-            if !message.mine { Spacer(minLength: 40) }
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(sender): \(message.body). \(status)")
     }
 }
