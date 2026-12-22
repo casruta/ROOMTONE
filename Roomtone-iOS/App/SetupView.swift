@@ -6,52 +6,61 @@ struct SetupView: View {
     @FocusState private var focus: Field?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 7) {
-                Text("Talk without internet").font(.title.bold()).fixedSize(horizontal: false, vertical: true)
-                Caption("Roomtone connects two nearby iPhones over Bluetooth.")
+        VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Talk without internet.").font(.title2.weight(.bold)).fixedSize(horizontal: false, vertical: true)
+                Caption("Two nearby iPhones, connected over Bluetooth.")
             }
             if !model.notice.isEmpty {
-                Text(model.notice).font(.subheadline.weight(.medium)).foregroundStyle(Ink.accent)
+                Text(model.notice).font(.subheadline.weight(.bold)).foregroundStyle(Ink.redText)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Picker("Create or join", selection: $model.saved.hosting) {
-                Text("Create a room").tag(true)
-                Text("Join a room").tag(false)
-            }.pickerStyle(.segmented)
-            VStack(spacing: 0) {
+            HStack(spacing: 0) {
+                choice("Create", hosting: true)
+                choice("Join", hosting: false)
+            }.border(Ink.text, width: 2)
+            VStack(spacing: 16) {
                 field("Your name") {
                     TextField("Your name", text: $model.saved.name)
                         .textInputAutocapitalization(.words).autocorrectionDisabled()
                         .focused($focus, equals: .name).submitLabel(.next).onSubmit { focus = .room }
                 }
-                Divider()
                 field("Room name") {
                     TextField("Blue Tent", text: $model.saved.room)
                         .textInputAutocapitalization(.words).autocorrectionDisabled()
                         .focused($focus, equals: .room).submitLabel(.next).onSubmit { focus = .password }
                 }
-                Divider()
                 field("Password") {
                     TextField("Optional", text: $model.saved.password)
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                         .focused($focus, equals: .password).submitLabel(.go).onSubmit { enter() }
                 }
             }
-            .padding(.horizontal, 16)
-            .background(Ink.panel, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             Caption(model.hosting
                 ? "Pick a room name and tell the other person before you’re offline. Add a password to keep others out. This phone remembers them."
                 : "Enter the room name and password you were given. Capital letters and spaces in the room name don’t matter.")
             Button(model.hosting ? "Create room" : "Join room") { enter() }
-                .buttonStyle(ActionStyle())
+                .buttonStyle(BlockStyle())
             if model.hosting, let invitation = model.invitation {
                 ShareLink(item: invitation) {
-                    Label("Share room details", systemImage: "square.and.arrow.up")
-                        .font(.subheadline.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 44)
-                }
+                    Text("Share room details")
+                }.buttonStyle(BlockStyle(fill: Ink.paper, label: Ink.text, edge: Ink.text))
             }
         }
+    }
+
+    private func choice(_ title: String, hosting: Bool) -> some View {
+        let chosen = model.saved.hosting == hosting
+        return Button { model.saved.hosting = hosting } label: {
+            Text(title).font(.callout.weight(.bold)).textCase(.uppercase)
+                .foregroundStyle(chosen ? Ink.paper : Ink.text)
+                .frame(maxWidth: .infinity, minHeight: 46)
+                .background(chosen ? Ink.text : Ink.paper)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(title) a room")
+        .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 
     private func enter() {
@@ -60,10 +69,10 @@ struct SetupView: View {
     }
 
     private func field<Content: View>(_ label: String, @ViewBuilder input: () -> Content) -> some View {
-        HStack(spacing: 12) {
-            Text(label).font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
-            input().multilineTextAlignment(.trailing).frame(minWidth: 90, minHeight: 54)
-                .accessibilityLabel(label)
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label).font(.footnote.weight(.bold)).foregroundStyle(Ink.sub).accessibilityHidden(true)
+            input().font(.title3).frame(minHeight: 40).accessibilityLabel(label)
+            Rule()
         }
     }
 }
@@ -86,7 +95,9 @@ struct GuideView: View {
             .navigationTitle("How it works")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
-        }.tint(Ink.accent)
+        }
+        .monospaced()
+        .tint(Ink.redText)
     }
 
     private func item(_ title: String, _ description: String) -> some View {
