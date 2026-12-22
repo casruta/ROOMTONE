@@ -30,6 +30,7 @@ final class SessionModel: ObservableObject {
     @Published private(set) var room: Room?
     @Published private(set) var status = Status.starting
     @Published private(set) var messages: [RoomSession.Message] = []
+    private(set) var revision = 0
     @Published private(set) var partner: String?
     @Published private(set) var safetyNumber: String?
     /// Something the person should read, on the first screen or in the room.
@@ -114,8 +115,10 @@ final class SessionModel: ObservableObject {
 
     private func startTimer() {
         guard timer == nil else { return }
-        let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in self?.tick() }
-        timer.tolerance = 0.02
+        // Sending and receiving happen right away. This only handles retries and
+        // timeouts, so it can be slow and let the phone rest in between.
+        let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in self?.tick() }
+        timer.tolerance = 0.1
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
     }
@@ -199,7 +202,7 @@ final class SessionModel: ObservableObject {
     }
 
     private func meet(in room: Room, at now: Int) {
-        session = RoomSession(room, role: hosting ? .host : .guest, me: me, now: now, history: messages)
+        session = RoomSession(room, role: hosting ? .host : .guest, me: me, now: now, history: messages, version: revision + 1)
         status = .joining
     }
 
@@ -271,7 +274,10 @@ final class SessionModel: ObservableObject {
             if safetyNumber != nil { safetyNumber = nil }
             return
         }
-        if messages != session.messages { messages = session.messages }
+        if revision != session.revision {
+            revision = session.revision
+            messages = session.messages
+        }
         if let name = session.partner, partner != name { partner = name }
         if session.state != .meeting, safetyNumber != session.safetyNumber { safetyNumber = session.safetyNumber }
     }
@@ -329,6 +335,7 @@ final class SessionModel: ObservableObject {
         session = nil
         room = nil
         messages = []
+        revision = 0
         partner = nil
         safetyNumber = nil
         problem = nil

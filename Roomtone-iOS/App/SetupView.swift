@@ -7,10 +7,7 @@ struct SetupView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Talk without internet.").font(.title2.weight(.bold)).fixedSize(horizontal: false, vertical: true)
-                Caption("Two nearby iPhones, connected over Bluetooth.")
-            }
+            Text("Talk without internet.").font(.headline).fixedSize(horizontal: false, vertical: true)
             if !model.notice.isEmpty {
                 Text(model.notice).font(.subheadline.weight(.bold)).foregroundStyle(Ink.redText)
                     .fixedSize(horizontal: false, vertical: true)
@@ -37,8 +34,8 @@ struct SetupView: View {
                 }
             }
             Caption(model.hosting
-                ? "Pick a room name and tell the other person before you’re offline. Add a password to keep others out. This phone remembers them."
-                : "Enter the room name and password you were given. Capital letters and spaces in the room name don’t matter.")
+                ? "Tell the other person before you’re offline. A password keeps others out."
+                : "Enter what the other person gave you.")
             Button(model.hosting ? "Create room" : "Join room") { enter() }
                 .buttonStyle(BlockStyle())
             if model.hosting, let invitation = model.invitation {

@@ -1,24 +1,19 @@
 import SwiftUI
-import UIKit
 
-/// Two flat colors and the red from the banner. Square edges, no shadows.
+/// Always dark. Plain black, white and the red from the banner, with no
+/// images, shadows or animation to load or draw.
 enum Ink {
-    private static func pair(_ light: Int, _ dark: Int) -> Color {
-        Color(uiColor: UIColor { trait in
-            let rgb = trait.userInterfaceStyle == .dark ? dark : light
-            return UIColor(red: CGFloat((rgb >> 16) & 255) / 255,
-                           green: CGFloat((rgb >> 8) & 255) / 255,
-                           blue: CGFloat(rgb & 255) / 255, alpha: 1)
-        })
+    private static func hex(_ value: Int) -> Color {
+        Color(red: Double(value >> 16 & 255) / 255, green: Double(value >> 8 & 255) / 255, blue: Double(value & 255) / 255)
     }
 
-    static let paper = pair(0xFFFFFF, 0x111111)
-    static let text = pair(0x111111, 0xF2F2F2)
-    static let sub = pair(0x595959, 0xA8A8A8)
-    static let red = pair(0xD32F2F, 0xD32F2F)
-    static let onRed = pair(0xFFFFFF, 0xFFFFFF)
+    static let paper = hex(0x000000)
+    static let text = hex(0xF2F2F2)
+    static let sub = hex(0xA0A0A0)
+    static let red = hex(0xD32F2F)
+    static let onRed = hex(0xFFFFFF)
     /// Red for words, light enough to read on black.
-    static let redText = pair(0xC62828, 0xFF7A70)
+    static let redText = hex(0xFF6B60)
 }
 
 /// The banner's lettering, five by seven squares for each letter.
@@ -42,7 +37,7 @@ struct Wordmark: View {
                     squares.addRect(CGRect(x: CGFloat(x) * cell, y: CGFloat(y) * cell, width: cell, height: cell))
                 }
             }
-            canvas.fill(squares, with: .color(Ink.onRed))
+            canvas.fill(squares, with: .color(Ink.red))
         }
         .frame(width: CGFloat(Self.rows[0].count) * cell, height: CGFloat(Self.rows.count) * cell)
         .accessibilityElement()

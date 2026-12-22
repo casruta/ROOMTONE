@@ -40,6 +40,7 @@ struct HomeView: View {
         .monospaced()
         .foregroundStyle(Ink.text)
         .tint(Ink.redText)
+        .preferredColorScheme(.dark)
         .sheet(isPresented: $help) { GuideView() }
         .onChange(of: scene) { next in
             if next == .background { model.paused() } else if next == .active { model.resumed() }
@@ -53,10 +54,9 @@ struct HomeView: View {
             Wordmark()
             Spacer(minLength: 4)
             Button { help = true } label: {
-                Text("?").font(.title2.weight(.bold)).foregroundStyle(Ink.onRed).frame(width: 44, height: 44)
+                Text("?").font(.title2.weight(.bold)).frame(width: 44, height: 44)
             }.accessibilityLabel("How it works")
         }
-        .padding(.leading, 20).padding(.trailing, 10).padding(.vertical, 12)
-        .background(Ink.red.ignoresSafeArea(edges: .top))
+        .padding(.leading, 20).padding(.trailing, 10).padding(.top, 14)
     }
 }

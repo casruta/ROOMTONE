@@ -57,7 +57,7 @@ struct RoomView: View {
         return model.range == .weak ? 1 : 3
     }
 
-    /// Black on white turned inside out, so it stands out without another color.
+    /// White on black turned inside out, so it stands out without another color.
     private func banner(_ text: String) -> some View {
         HStack(alignment: .top, spacing: 10) {
             Text("!").font(.body.weight(.bold)).accessibilityHidden(true)
@@ -84,17 +84,15 @@ struct RoomView: View {
                     Text("•••").font(.callout.weight(.bold)).frame(width: 44, height: 44)
                 }.accessibilityLabel("Room options")
                 Button("Leave") { model.leave() }
-                    .buttonStyle(BlockStyle(wide: false, fill: Ink.onRed, label: Ink.red))
+                    .buttonStyle(BlockStyle(wide: false, fill: Ink.paper, label: Ink.text, edge: Ink.text))
             }
-            .foregroundStyle(Ink.onRed)
-            .padding(.horizontal, 16).padding(.vertical, 8)
-            .background(Ink.red.ignoresSafeArea(edges: .top))
+            .padding(.horizontal, 16).padding(.top, 8)
             HStack(spacing: 10) {
                 SignalBlocks(filled: blocks)
                 Text(headline).font(.footnote.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
-            .padding(.horizontal, 16).padding(.vertical, 10)
+            .padding(.horizontal, 16).padding(.top, 2).padding(.bottom, 10)
             Rule()
         }
     }
@@ -104,9 +102,7 @@ struct RoomView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     if model.messages.isEmpty { opening }
-                    ForEach(model.messages) { message in
-                        MessageLine(message: message).id(message.id)
-                    }
+                    MessageList(messages: model.messages, revision: model.revision).equatable()
                     if let problem = model.problem { Caption(problem) }
                     if !model.notice.isEmpty { Caption(model.notice) }
                 }
@@ -115,7 +111,7 @@ struct RoomView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .onChange(of: model.messages.last?.id) { id in
-                if let id { withAnimation { proxy.scrollTo(id, anchor: .bottom) } }
+                if let id { proxy.scrollTo(id, anchor: .bottom) }
             }
             .onChange(of: typing) { focused in
                 if focused, let id = model.messages.last?.id { proxy.scrollTo(id, anchor: .bottom) }
@@ -180,6 +176,21 @@ struct RoomView: View {
     }
 
     private func spaced(_ number: String) -> String { "\(number.prefix(3)) \(number.suffix(3))" }
+}
+
+/// Typing redraws the screen on every key. This part sits still unless a
+/// message changed, and only builds the lines that are in view.
+struct MessageList: View, Equatable {
+    let messages: [RoomSession.Message]
+    let revision: Int
+
+    static func == (a: Self, b: Self) -> Bool { a.revision == b.revision && a.messages.count == b.messages.count }
+
+    var body: some View {
+        LazyVStack(alignment: .leading, spacing: 14) {
+            ForEach(messages) { MessageLine(message: $0).id($0.id) }
+        }
+    }
 }
 
 /// A line in the conversation, like a printout: who, what, and whether it arrived.
