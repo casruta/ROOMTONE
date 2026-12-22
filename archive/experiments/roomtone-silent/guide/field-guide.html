@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Roomtone · Two-phone field guide</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f6f1;color:#102f31;font:16px/1.55 system-ui,sans-serif}main{max-width:940px;margin:auto;padding:32px 32px 55px}
+header{display:flex;align-items:center;gap:9px;font-weight:640;font-size:24px;letter-spacing:-1px}
+header span{margin-left:auto;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+h1{font-size:clamp(35px,5vw,53px);letter-spacing:-.052em;line-height:1.1;margin:32px 0 14px}
+h2{font-size:25px;letter-spacing:-.035em;margin:30px 0 12px;line-height:1.21}
+h3{font-size:17px;margin:0 0 5px}
+p{margin:8px 0 15px;text-wrap:pretty}p,li,td,dd{color:#31524f}
+.intro{max-width:710px;font-size:19px}
+a{color:#076458;text-underline-offset:.18em;text-decoration-thickness:1px;overflow-wrap:anywhere}
+b,strong{color:#102f31}
+.steps{counter-reset:step;display:grid;grid-template-columns:repeat(3,1fr);gap:23px;margin:28px 0}
+.steps article{counter-increment:step}
+.steps h3:before{content:counter(step);display:inline-grid;place-items:center;margin-right:8px;font-size:14px;color:#102f31;background:#d9f59c;border-radius:50%;width:26px;height:26px}
+img{width:100%;display:block;border:1.5px solid #91a7a0;border-radius:24px;background:white}
+.steps p{font-size:14px;line-height:1.45;margin:10px 0}.steps h3{margin:13px 0 6px}
+aside{background:#123638;padding:19px 23px;color:white;border-radius:16px}aside b{color:#dcf69c}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}td,th{border-bottom:1px solid #cbd6cc;text-align:left;vertical-align:top;padding:10px 12px 10px 0}th{font-weight:600}th:first-child{width:31%}
+ol,ul{padding-left:22px}li{margin:9px 0}
+hr{border:0;border-top:1px solid #bfcdc4;margin:30px 0}
+small{color:#4c6763;font-size:13px}
+code{color:#143f38;font-size:14px;font-weight:bold}
+.sources dt{margin:18px 0 3px;font-weight:630}.sources dd{margin:0}
+@media(max-width:680px){main{padding:19px 17px 30px}header span{font-size:10px;text-align:right}header{font-size:21px}.steps{display:block}.steps article{display:grid;grid-template-columns:34% 1fr;gap:0 15px;margin:19px 0}.steps img{border-radius:12px;grid-row:1/3}.steps h3{margin-top:5px}.steps p{margin-top:3px;align-self:start}td,th{padding-right:7px;font-size:14px}}
+@media print{body{background:white;font-size:11pt}main{padding:0}header{font-size:15pt}h1{font-size:28pt;margin-top:15px}h2{font-size:17pt}.steps{gap:18px}.steps p,.steps h3{font-size:10pt}aside,aside b{background:white;color:#102f31;padding:0}img{width:88%}section,li,article,dd,dt{break-inside:avoid}h2,h3,dt{break-after:avoid}a{color:inherit}.page{break-before:page}}
+</style></head>
+<body><main>
+<header><svg width="40" height="28" viewBox="0 0 40 28" aria-hidden="true"><g fill="none" stroke="#11695b" stroke-width="3.1"><circle cx="13" cy="14" r="10.6"/><circle cx="27" cy="14" r="10.6"/></g></svg>Roomtone<span>Android · Field guide</span></header>
+<h1>Can a tap carry a thought?</h1>
+<p class="intro">Agree that a dot means “meet outside.” Move to opposite ends of a room. One tap sends the dot to the phone you chose. Its meaning stays between you.</p>
+<h2>Pick one link</h2>
+<p>Use the same experiment on both phones. The three versions are independent, so you only grant the permission for the link you want to try. No server, SIM, Wi-Fi, microphone or audio output is needed. The APKs are locally signed Android 8+ prototypes. The camera and NFC versions need a recent Android System WebView with Web Crypto support.</p>
+<table>
+<thead><tr><th>Experiment</th><th>What carries a message</th><th>How far it can go</th></tr></thead>
+<tbody>
+<tr><td><b>Roomtone Silent</b><br>53 KiB</td><td>Bluetooth Classic. Each tap sends a small message to the selected paired phone.</td><td>Try across a room, then through a closed door. Walls and floors matter.</td></tr>
+<tr><td><b>Roomtone Light</b><br>89 KiB</td><td>A steady QR code and the other phone’s camera. No active radio is needed.</td><td>Line of sight. Start about 20–40 cm apart and adjust for focus.</td></tr>
+<tr><td><b>Roomtone Tap</b><br>37 KiB</td><td>Near-field communication (NFC). Both phones can send during one contact.</td><td>Within a few centimetres. Align the backs near their NFC antennas.</td></tr>
+</tbody></table>
+<h2>Start with Bluetooth for conversation</h2>
+<p>Install the same test APK on two Android 8 or newer phones with Bluetooth Classic. Give Android permission to connect to nearby devices. Airplane mode is fine where permitted. Turn Bluetooth back on and keep Wi-Fi off. No SIM, internet connection or additional hardware is needed.</p>
+<div class="steps">
+<article><img alt="The app asks for a session name, a paired phone and a duration." src="@@setup@@">
+<h3>Choose one person</h3>
+<p>Pair in Android Settings first. Check the system pairing number together. Enter your own name in Roomtone and select the other phone. One taps <b>Wait</b>, then the other taps <b>Join</b>.</p></article>
+<article><img alt="Both people compare their names and six session digits." src="@@confirm@@">
+<h3>Compare screens</h3>
+<p>Check each other’s names and the six digits in person. These digits help identify this session. The system pairing secures the link. If anything differs, tap <b>End</b>. Both users must confirm.</p></article>
+<article><img alt="Short texts and a shared dot appear with individual countdowns." src="@@dot@@">
+<h3>Send a signal</h3>
+<p>Tap <b>●</b>, <b>Yes</b>, <b>No</b> or <b>Wait</b>, or type up to 512 UTF-8 bytes. Each message gets a countdown. Keep both apps visible. Switching apps or locking the screen can end the session early.</p></article>
+</div>
+<aside><b>Keep it quiet.</b> Roomtone Silent has no audio, vibration or notifications. For a quiet test, disable system and keyboard click sounds and vibration too. Use harmless messages. The other person can always photograph the screen.</aside>
+<p><small>These screens come from a simulated Android 15 session. The sample names and digits are illustrative. The HTML preview runs both sides on one page.</small></p>
+
+<h2 class="page">Use light when every radio is off</h2>
+<p>Install <b>Roomtone Light</b> on both Android phones. You can also try the standalone HTML page in a secure browser with Web Crypto and live camera access. Some mobile file viewers cannot run the page. For those browsers, load it over trusted HTTPS before disconnecting, then keep both pages open. No server participates in messaging.</p>
+<ol>
+<li>Both people enter their own chosen names. One taps <b>Show first code</b> and the other taps <b>Scan first code</b>. The second phone shows a reply. The first taps <b>Scan reply code</b>.</li>
+<li>On the second phone, tap <b>Compare digits</b>. Check both names and the digits in person. Each person confirms locally. If a code or name differs, end the session.</li>
+<li>One taps a quick reply or types a message and taps <b>Show</b>. The other taps <b>Scan a message</b>. Keep the entire square in view and avoid glare. Swap roles to reply. Each message takes one live scan. There is no automatic receipt.</li>
+</ol>
+<p>The code carries up to 512 bytes of text before encryption. Pairing codes disclose temporary names and public keys. Message codes contain encrypted data. The display timer starts when the sender creates a message, so a late scanner sees only the remaining time. Set both clocks accurately and start with the fixed 45-second option if aiming takes time. The app stops the camera on success, cancellation or timeout and does not save photos.</p>
+
+<h2>Use NFC for a deliberate touch</h2>
+<p><b>Roomtone Tap</b> requires Android NFC with host card emulation on both phones. Turn NFC on. Keep phones unlocked and apart while you get ready.</p>
+<ol>
+<li>Both people enter names. Choose <b>Hold</b> on one and <b>Read</b> on the other. Bring the backs together for the first exchange. Separate them when both screens update.</li>
+<li>Check names and the six digits in person. Both people confirm locally. If the phones disagree, end the session.</li>
+<li>Tap a quick reply or type and tap <b>Send</b>. The partner can prepare their own message or choose <b>Receive on next tap</b>. Bring the phones together within 20 seconds. Separate them and compare both screens. One contact can carry text in both directions.</li>
+</ol>
+<p>Tap uses a maximum of 108 UTF-8 bytes per person to fit one short exchange. Each display timer starts on successful processing. The phones should agree on the time to within a few seconds. A failed contact can leave only one phone updated. Align the NFC antennas, remove thick cases if necessary and try again. The app requests quiet reader mode. Android may still give system feedback. Test only with your two consenting phones.</p>
+<p>Tap and Light use temporary P-256 keys, HKDF and AES-GCM through Web Crypto. The comparison digits help both people check they are in the same session. The initial name exchange is public. No person’s identity is proven by a display name alone. The prototypes have not received an independent security audit.</p>
+<h2 class="page">A Bluetooth room test</h2>
+<p>Start together, confirm the connection, then move apart. Use a separate screen or a printed copy for this guide. Both phones need to keep the app in the foreground.</p>
+<ol>
+<li><b>Check consent.</b> Confirm on just one phone. Neither should have a composer yet. Confirm on the second. Send a dot and ask the other person to answer with Yes.</li>
+<li><b>Check delivery.</b> At each location below, send five short numbered messages each way. Count exact matches received while both apps were open. A cleared “Sending” indicator means the other app acknowledged receipt. It cannot show whether someone read the message.</li>
+<li><b>Check deletion.</b> In automatic mode, send two short messages five seconds apart. The first should vanish about five seconds before the second. Try a 40-word message, then start a new session with one phone set to Always 45 sec.</li>
+<li><b>Check exit.</b> Switch away from the app on one phone while text and an unsent draft are visible. Reopen it. Both phones should clear once the disconnect is detected. Reconnecting should show no earlier messages.</li>
+</ol>
+<table><thead><tr><th>Location</th><th>1 → 2</th><th>2 → 1</th><th>Disconnects</th></tr></thead>
+<tbody><tr><td>One metre apart</td><td>___ / 5</td><td>___ / 5</td><td>___</td></tr><tr><td>Across the room</td><td>___ / 5</td><td>___ / 5</td><td>___</td></tr><tr><td>One closed door</td><td>___ / 5</td><td>___ / 5</td><td>___</td></tr><tr><td>One floor apart</td><td>___ / 5</td><td>___ / 5</td><td>___</td></tr></tbody></table>
+<p>Record counts only. If connection fails, move closer, check both paired-device choices, close Bluetooth Settings and retry with Wait first. A phone that never receives an acknowledgment closes the session after five seconds. Range through walls and floors depends on the building and phones.</p>
+<h2>How long should a message last?</h2>
+<p>The <a href="https://github.com/UniversalDependencies/UD_English-EWT/blob/r2.15/stats.xml">English Web Treebank v2.15</a> contains 16,622 sentences. Excluding punctuation and symbols leaves 224,141 word tokens, about 13.5 per sentence. This is a sample of web writing. Private chats can differ.</p>
+<p><a href="https://biblio.ugent.be/publication/8647789">Brysbaert’s review of 190 studies</a> estimated an average of 238 words per minute for adults reading English nonfiction silently. That puts this example near 3.4 seconds. People also need time to notice a message and look at the screen.</p>
+<table><thead><tr><th>Example</th><th>Reading at 238 wpm</th><th>Roomtone</th></tr></thead>
+<tbody><tr><td>14 short words</td><td>3.5 s</td><td>15 s</td></tr><tr><td>40 short words</td><td>10.1 s</td><td>25 s</td></tr><tr><td>80 short words</td><td>20.2 s</td><td>45 s</td></tr></tbody></table>
+<p>Automatic timing allows five seconds to notice a message plus half a second per short word, rounded up and limited to 15–45 seconds. Long runs of characters and unspaced East Asian text can receive extra time. This is an adjustable design assumption. If either person picks 45 seconds, both screens use 45. Timers start locally, so arrival delays can offset them slightly.</p>
+
+<h2 class="page">What earlier projects teach us</h2>
+<dl class="sources"><dt><a href="https://berkanan.chat/">Berkanan</a> and <a href="https://github.com/permissionlesstech/bitchat">Bitchat</a> · Nearby messengers</dt>
+<dd>Berkanan describes offline iOS chat over Bluetooth with nearby discovery. Bitchat describes a Bluetooth Low Energy mesh with optional internet routes. Relaying can extend range when other participants are available. These projects address a broader audience. For two people, a direct link avoids a public room, intermediate devices and a delivery queue.</dd>
+<dt><a href="https://doi.org/10.1145/2500423.2500437">LightSync</a> and <a href="https://github.com/divan/txqr">TXQR</a> · Screen to camera</dt>
+<dd>LightSync measured varying camera frame rates. TXQR uses animated QR codes for larger transfers. Roomtone Light holds one code steady per message so the camera can miss a frame and try again. It cannot deliver through an opaque wall.</dd>
+<dt><a href="https://developer.android.com/develop/connectivity/nfc/hce">Android host card emulation</a> and <a href="https://developer.android.com/reference/android/nfc/NfcAdapter">reader mode</a> · Close contact</dt>
+<dd>Android explicitly supports one phone reading a service emulated on another. Tap uses an application-specific, non-payment identifier. It responds only while a contact is prepared. NFC’s very short reach makes intentional handoffs easy to recognize.</dd>
+<dt><a href="https://doi.org/10.1145/2799650.2799654">Ving, 2015</a> · A shared tabletop</dt>
+<dd>A vibration motor can signal an accelerometer through a shared surface. This is a real physical channel, but it needs a continuous surface and may be felt or heard by others. Roomtone avoids vibration.</dd>
+<dt><a href="https://developer.android.com/develop/connectivity/uwb">Ultra-wideband ranging</a> · Finding a device</dt>
+<dd>Android’s ranging API estimates direction or distance on supported phones. Session setup still needs a separate channel. Ranging could assist selection but cannot replace the chat link in this design.</dd>
+<dt><a href="https://doi.org/10.1145/2414393.2414407">Bytewalla, 2011</a> · Carrying data between rooms</dt>
+<dd>Android phones carried data between separated networks. Storing messages for later delivery would undermine the short display window and no-history goal. A dedicated local relay would also introduce a third device. Neither approach is enabled here.</dd>
+
+<dt><a href="https://doi.org/10.1145/1056808.1056958">Kaye and colleagues, 2005</a> · One shared signal</dt>
+<dd>Couples using a one-bit communication tool found ways to give a small signal personal meaning. A dot can be enough when two people already share context. It is ambiguous without an agreement.</dd>
+<dt><a href="https://android.googlesource.com/platform/development/+/refs/heads/main/samples/BluetoothChat/src/com/example/android/BluetoothChat/BluetoothChatService.java">Android BluetoothChat</a> and <a href="https://briarproject.org/manual/">Briar</a> · Direct links and identity</dt>
+<dd>Android’s sample demonstrated direct Bluetooth chat with both secure and insecure options. <a href="https://briarproject.org/how-it-works/">Briar</a> supports offline Bluetooth and verifies nearby contacts with QR codes. Its persistent account and contact list serve a longer relationship. Roomtone uses only secure Bluetooth sockets, a selected paired device, two confirmations and a temporary name.</dd>
+<dt><a href="https://arxiv.org/abs/2006.06822">Leith and Farrell, 2020</a> · A wall is not a boundary</dt>
+<dd>Measurements of Bluetooth Low Energy on phones showed that orientation, bodies and reflections can distort signal strength. A stronger signal cannot prove who is nearest or in the same room. Roomtone leaves the choice to the two people.</dd>
+<dt><a href="https://doi.org/10.1371/journal.pone.0105225">Grau and colleagues, 2014</a> · Where the analogy ends</dt>
+<dd>A lab experiment transmitted deliberately encoded bits using EEG, the internet and magnetic stimulation. Ordinary phones cannot silently read arbitrary thoughts. This design uses an intentional gesture to stand for a shared idea.</dd>
+<dt><a href="https://news.mit.edu/2018/computer-system-transcribes-words-users-speak-silently-0404">MIT AlterEgo, 2018</a> and <a href="https://www.nature.com/articles/s41586-025-09255-w">wrist electromyography, 2025</a> · Quieter input</dt>
+<dd>These projects detected jaw or wrist muscle activity with specialized wearables. The wrist study reported median handwriting input of 20.9 words per minute. The present build uses ordinary taps and keyboard events. It cannot interpret those sensors directly.</dd>
+</dl>
+<h2>Could another phone count cell tower connections?</h2>
+<p>A counting code works when both ends share an observable event. For A = 2, B = 3, a receiver would count nine events for H, a gap, and ten for I. A phone using the same cell receives no per-person connection counter. Tower-to-tower links are managed by the operator. A reconnect also creates cellular signaling, and repeated attempts waste battery and network capacity.</p>
+<p>In ordinary LTE, a phone may check for paging every 0.32, 0.64, 1.28 or 2.56 seconds. These are listening opportunities. A separate availability update timer, T3412, has a 54-minute default. Operators can change or disable it. Neither is a shared messaging channel. See the LTE standards on <a href="https://www.etsi.org/deliver/etsi_ts/136300_136399/136304/17.00.00_60/ts_136304v170000p.pdf">idle mode</a>, <a href="https://www.etsi.org/deliver/etsi_ts/136300_136399/136331/17.05.00_60/ts_136331v170500p.pdf">paging cycles</a>, <a href="https://www.etsi.org/deliver/etsi_ts/136200_136299/136211/16.02.00_60/ts_136211v160200p.pdf">radio frame duration</a>, <a href="https://www.etsi.org/deliver/etsi_ts/124300_124399/124301/17.09.00_60/ts_124301v170900p.pdf">mobility timers, section 5.3.5 and Table 10.2.1</a>, and <a href="https://www.etsi.org/deliver/etsi_ts/136300_136399/136300/17.05.00_60/ts_136300v170500p.pdf">base station interconnection, section 4</a>.</p>
+<h2>Optional Bluetooth hardware</h2>
+<p>In Roomtone Silent an external keyboard can send <b>Yes</b>, <b>No</b>, <b>Wait</b> or the <b>dot</b> with <code>Ctrl+1</code> through <code>Ctrl+4</code>. A programmable accessory such as a <a href="https://flic.io/flic-universal">Flic Universal button</a> or an <a href="https://www.airturn.com/products/airturn-duo-500">AirTurn DUO 500 pedal</a> is a candidate for a quiet shortcut. If the accessory supports it, map one press to <code>Ctrl+4</code>. Keep the chat in front. The shortcut was tested in simulation. Accessory compatibility is unverified.</p>
+<h2>Bluetooth privacy and test limits</h2>
+<p><a href="https://developer.android.com/reference/android/bluetooth/BluetoothAdapter#listenUsingRfcommWithServiceRecord(java.lang.String,%20java.util.UUID)">Android secures the Bluetooth Classic link</a>. Roomtone adds no separate end-to-end cipher or account identity. Each app sends its name once. Quick replies use two application bytes and a two-byte receipt. Text adds its UTF-8 bytes to the same four bytes. Radio and operating-system overhead are separate.</p>
+<p>The app writes no chat log and asks Android to block screenshots and keyboard learning. It drops message and draft references on exit. Physical memory, third-party keyboards, accessibility services and a recipient’s separate records are outside its control. Android keeps the Bluetooth pairing until you remove it in Settings.</p>
+<p><small>Automated checks covered simulated Bluetooth sockets on Android 8, 12 and 15, the camera and NFC host apps on Android 8 and 15, two browser sessions exchanging QR images through simulated cameras and the NFC exchange with a simulated reader. Physical range, battery life, camera focus and actual hardware compatibility remain unmeasured. This guide and each app work offline. Source links require internet access. Use for experiments only.</small></p>
+</main></body></html>

@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; media-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Roomtone Light · Camera link</title>
+<style>
+:root{--ink:#112f35;--sub:#48655f;--pale:#e0eae4;--mint:#daf59e;--green:#106453;--paper:#f4f6f1}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);font:16px/1.42 system-ui,sans-serif;color:var(--ink);color-scheme:light}
+main{max-width:490px;margin:auto;padding:18px 16px 30px}
+header,.brand,.row,.top,button,.tagline{display:flex;align-items:center;gap:7px}
+header,.top,.tagline{justify-content:space-between}header{min-height:45px;margin-bottom:14px}
+.brand{font-size:22px;font-weight:650;letter-spacing:-.8px}.brand svg{color:var(--green);width:34px}
+.tag{font-size:11px;font-weight:680;letter-spacing:.10em;text-transform:uppercase;color:var(--sub)}
+h1{font-size:26px;letter-spacing:-1px;line-height:1.14;font-weight:660;margin:0;overflow-wrap:anywhere}
+p,small,details,.caption{color:var(--sub);font-size:14px;margin:9px 0 14px;text-wrap:pretty}
+summary{font-weight:600;cursor:pointer}details{padding:5px 4px}b{color:var(--ink)}li{margin-bottom:7px}ol{padding-left:19px}
+.box{padding:20px;border-radius:24px;background:white;border:1px solid #d7e2da}
+input,button{font:inherit;min-height:48px;border-radius:13px;padding:12px 13px;border:0;color:inherit;width:100%;min-width:0}
+input{font-size:17px;background:white;border:1px solid #adc2b9}
+button{font-size:15px;font-weight:630;justify-content:center;cursor:pointer;line-height:1.2;color:white;background:var(--ink)}
+button:disabled{opacity:.48;cursor:default}button:not(:disabled):hover{filter:brightness(.94)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.soft{background:var(--pale);color:var(--ink)}.signal{background:var(--mint);color:var(--ink)}
+.row button{flex:1;padding-inline:8px}
+#end{width:auto;min-height:41px;padding:9px 16px}
+#pace button[aria-pressed=false]{background:var(--pale);color:var(--ink)}
+label.tag,.field{display:block;margin:16px 0 7px}.pad{margin-top:13px}
+[hidden]{display:none!important}
+#number{padding:17px 3px;text-align:center;background:var(--mint);border-radius:16px;letter-spacing:.11em;font-weight:600;font-size:33px;margin-top:16px}
+#warning,#status{overflow-wrap:anywhere;font-weight:540}#warning{color:#883728}
+#status:empty,#warning:empty{display:none}
+#camera{display:block;object-fit:cover;width:100%;aspect-ratio:1;border-radius:17px;background:#0f292b}
+#qr{display:block;width:100%;max-width:380px;margin:4px auto;image-rendering:pixelated}
+#shown{padding:17px 10px 11px;text-align:center}#shown h1{font-size:21px;letter-spacing:-.45px}#shown p{margin:7px 0 0}
+#chat .row{margin-top:9px}#draft{flex:1}#send{flex:0 0 auto;width:auto;padding-inline:14px}#count{font-size:12px;margin:7px 0}
+#log{height:clamp(155px,32dvh,330px);display:flex;flex-direction:column;gap:7px;padding:5px 0 12px;overflow-y:auto}#log:before{content:"";margin-top:auto}
+.bubble{max-width:86%;background:#fff;align-self:flex-start;border-radius:17px 17px 17px 4px;padding:9px 14px;overflow-wrap:anywhere}
+.mine{align-self:flex-end;background:var(--ink);color:white;border-radius:17px 17px 4px 17px}
+.meta{font-size:12px;font-weight:600;margin-top:4px;color:var(--sub)}.mine .meta{color:var(--mint)}
+#log p{margin:auto;text-align:center;max-width:265px}
+#dot{font-size:21px;padding:9px 0}
+#chat h1{font-size:22px}#chat .tagline{gap:12px}#timing{white-space:nowrap}
+#chat p{font-size:13px}
+#again{margin-top:8px}
+#count.problem{color:#923724}
+</style></head>
+<body>
+<main>
+<header>
+<div class="brand"><svg aria-hidden="true" viewBox="0 0 40 28"><g stroke="currentColor" fill="none" stroke-width="3"><circle cx="13" cy="14" r="10.5"/><circle cx="27" cy="14" r="10.5"/></g></svg>Roomtone Light</div>
+<span id="startTag" class="tag">Optical</span><button class="soft" id="end" hidden>End</button>
+</header>
+<section id="setup" class="box">
+<h1>Connect by sight</h1>
+<p>Open this page on both phones. Each person chooses a name and takes a turn showing a code.</p>
+<label class="tag" for="name">Your session name</label>
+<input id="name" maxlength="48" placeholder="Enter your name" autocomplete="off" spellcheck="false" autocorrect="off">
+<div class="tag field">Time on screen</div>
+<div class="row" id="pace"><button id="auto" aria-pressed="true">15–45 sec</button><button id="fixed" aria-pressed="false">Always 45 sec</button></div>
+<p>Pairing codes contain your name and a temporary public key. Keep them in view of your partner only.</p>
+<button id="offer">Show first code</button>
+<button id="join" class="soft pad">Scan first code</button>
+<small id="warning" role="alert"></small>
+</section>
+<section id="shown" class="box" hidden>
+<h1 id="qrTitle"></h1>
+<p id="qrText"></p>
+<canvas id="qr" aria-label="Temporary Roomtone code"></canvas>
+<div id="time" class="tag"></div>
+<button class="pad" id="next">Next</button>
+</section>
+<section id="scanner" hidden>
+<h1 id="scanTitle">Scan their code</h1>
+<p id="scanText">Keep all four corners in view. No photo is saved.</p>
+<video id="camera" muted playsinline autoplay></video>
+<button id="cancel" class="soft pad">Cancel</button>
+</section>
+<section id="verify" class="box" hidden>
+<div class="tag">Compare in person</div>
+<h1 class="pad" id="peerName" dir="auto"></h1>
+<p id="check"></p>
+<div id="number"></div>
+<p>Compare both names and all six digits. If anything differs, tap End. Each person must confirm on their own phone.</p>
+<button id="accept">Names and digits match</button>
+</section>
+<section id="chat" hidden>
+<div class="tagline"><h1 id="with" dir="auto"></h1><span class="tag" id="timing"></span></div>
+<div id="log"></div>
+<button id="receive">Scan a message</button>
+<div class="row"><button id="yes" class="soft">Yes</button><button id="no" class="soft">No</button><button id="wait" class="soft">Wait</button><button class="signal" id="dot" aria-label="Show shared dot">●</button></div>
+<div class="row"><input id="draft" placeholder="Write a message" maxlength="600" autocomplete="off" spellcheck="false" autocorrect="off" aria-label="Message"><button id="send">Show</button></div>
+<p id="count"></p>
+<p>Tap a reply to show an encrypted code. Your partner must scan it before it expires. A scan sends no receipt.</p>
+</section>
+<p id="status" role="status"></p>
+<details id="help"><summary>Two-phone instructions and privacy</summary>
+<ol>
+<li>Use a browser with camera and Web Crypto access. If downloaded HTML opens as a preview, load this same file from a trusted HTTPS origin before going offline. Keep both pages open. Check that the clocks agree within a few seconds.</li>
+<li>Phone A taps <b>Show first code</b>. Phone B taps <b>Scan first code</b>, allows camera access and points it at A. B then shows a reply code. A taps <b>Scan reply code</b> to read it.</li>
+<li>B taps <b>Compare digits</b> after A has scanned. Both check names and numbers in person and confirm. Agree on a meaning for ●.</li>
+<li>To send, tap a quick reply or type and tap <b>Show</b>. The receiver taps <b>Scan a message</b>. Aim at the whole code. Swap roles to reply. Keep screens roughly 20–40 cm apart and avoid glare.</li>
+</ol>
+<p>Messages expire from the time the code is created. If either person chooses 45 seconds, both use that setting. Closing the page or switching apps clears the session. Keep scans private. The camera runs only during a scan. Frames stay on this device.</p>
+<p>Experimental. Use harmless text. This page has no network calls or message storage. Browsers, keyboards and anyone recording your screen can retain data. The protocol has not been independently audited.</p>
+</details>
+</main>
+<script>
+/*LIBS*/
+</script>
+<script>
+/*OPTICAL*/
+</script></body></html>

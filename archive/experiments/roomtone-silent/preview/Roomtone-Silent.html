@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Roomtone · Two-phone preview</title>
+<style>
+:root{--ink:#102f31;--dark:#0c2529;--teal:#13695d;--muted:#4c6561;--soft:#e6eee8;--bright:#d9f59c;--light:#f4f6f1;--edge:#ccd9ce;--white:#fff;--error:#a03928}
+*{box-sizing:border-box}html{color-scheme:light}body{margin:0;color:var(--ink);font-family:system-ui,-apple-system,sans-serif;line-height:1.45;background:var(--light)}
+main{max-width:968px;margin:0 auto;padding:30px 28px 22px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(30px,4vw,42px);letter-spacing:-.05em;font-weight:620;line-height:1.13;margin-top:27px}
+h2{font-size:24px;line-height:1.22;font-weight:620;letter-spacing:-.035em;overflow-wrap:anywhere}
+p{color:var(--muted);font-size:14px;text-wrap:pretty}
+.head,.brand,.pair,.choice,.compose,.tabs,.credits,.quick,.line,button{display:flex;align-items:center}
+.head,.credits,.line{justify-content:space-between;gap:12px}
+.brand{gap:9px;font-size:23px;font-weight:650;letter-spacing:-1px}
+svg{display:block;width:39px;color:var(--teal)}
+.tag,.legend,small{font-size:11px;font-weight:680;letter-spacing:.105em;text-transform:uppercase;color:var(--muted)}
+#sub{margin:9px 0 24px;font-size:16px;min-height:24px}
+button,input{font:inherit;color:inherit;min-height:47px;border-radius:14px;border:0;min-width:0}
+button{justify-content:center;background:var(--ink);color:white;font-size:15px;font-weight:620;cursor:pointer;padding:11px 16px;line-height:1.25}
+button:hover:enabled{filter:brightness(.94)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+button:active:enabled{opacity:.83}
+button:disabled{opacity:.5;cursor:default}
+button.ghost,.choice button,.quick button,.tabs button{color:var(--ink);background:var(--soft)}
+button.ghost{font-size:14px;min-height:40px;padding:10px 15px}
+input{width:100%;background:white;padding:12px 14px;border:1px solid #aac0b7;min-height:50px;font-size:17px}
+input::placeholder{color:#617771}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:stretch}
+.panel{border:1px solid var(--edge);border-radius:28px;background:#fff;overflow:hidden;min-width:0;display:flex;flex-direction:column;box-shadow:0 6px 16px #153d3405}
+.phonebar{padding:19px 24px 17px;border-bottom:1px solid #e3e9e0}
+.phonebar .tag{color:var(--teal)}
+.led{width:8px;height:8px;display:inline-block;border-radius:100%;background:#9baca2;margin-right:7px;vertical-align:1px}
+.active .led{background:var(--teal);box-shadow:0 0 0 4px var(--bright)}
+.status{font-size:13px;color:var(--muted)}
+.body{padding:22px 24px 24px;display:flex;flex-direction:column;gap:15px;flex:1}
+.legend{display:block;margin:2px 0 6px}
+.choice,.quick,.compose,.tabs{gap:8px}
+.choice button,.quick button,.tabs button{flex:1;padding:11px 8px}
+.choice [aria-pressed=true],.tabs [aria-pressed=true]{background:var(--ink);color:white}
+.formEnd{margin-top:auto}
+.wide{width:100%}
+.help{min-height:42px;font-size:14px}
+.problem{color:var(--error)}
+.code{font-variant-numeric:tabular-nums;background:var(--bright);border-radius:16px;font-weight:600;letter-spacing:.08em;font-size:34px;padding:15px;text-align:center}
+.tray{display:flex;flex-direction:column;gap:6px;overflow-y:auto;height:clamp(290px,35vh,365px);min-height:160px;scrollbar-width:thin}
+.tray:before{content:"";margin-top:auto}
+.idle{margin:auto;text-align:center;padding:20px 5px;color:var(--muted);max-width:240px}
+.idle svg{margin:0 auto 12px;width:50px}
+.bubble{align-self:flex-start;background:var(--soft);max-width:90%;padding:10px 15px;border-radius:16px 16px 16px 5px;overflow-wrap:anywhere}
+.mine{align-self:flex-end;color:white;background:var(--ink);border-radius:16px 16px 5px 16px}
+.dot{font-size:30px;color:var(--teal);line-height:1.1}
+.mine .dot{color:var(--bright)}
+.tagline{font-size:12px;margin-top:4px;font-weight:600;color:var(--muted)}
+.mine .tagline{color:var(--bright)}
+.quick button:last-child{background:var(--bright);font-size:22px;line-height:1}
+.chat{gap:9px;padding-top:15px;padding-bottom:16px}
+.chat h2{font-size:21px;max-height:52px;overflow:auto}
+.compose input{flex:1}
+.count{font-size:12px;min-height:18px}
+.credits{margin-top:20px;align-items:baseline}
+.credits p{font-size:13px}
+details{margin-top:20px;border-top:1px solid var(--edge);padding:16px 0}
+summary{cursor:pointer;font-size:14px;font-weight:620;width:fit-content}
+details p{max-width:750px;margin-top:11px}
+.tabs{display:none}
+[hidden]{display:none!important}
+@media(max-width:720px){
+main{padding:17px 14px 12px;max-width:490px}.head .tag{font-size:10px;letter-spacing:.06em}
+.brand{font-size:21px}.brand svg{width:33px}h1{font-size:29px;margin-top:19px}
+#sub{font-size:14px;margin:6px 0 15px;min-height:0}
+.pair{display:block}.tabs{display:flex;margin-bottom:10px}.tabs button{min-height:42px;font-size:14px}
+.panel{border-radius:21px}.panel[data-hidden=true]{display:none}
+.body{padding:17px;gap:12px}.chat{padding:12px 15px;gap:8px}.tray{height:clamp(155px,30dvh,260px)}
+.phonebar{padding:12px 17px}.help{min-height:0}.credits{margin-top:12px}
+}
+</style>
+</head>
+<body>
+<main>
+<header class="head"><div class="brand"><svg viewBox="0 0 40 28" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="3.1"><circle cx="13" cy="14" r="10.6"/><circle cx="27" cy="14" r="10.6"/></g></svg>Roomtone</div><span class="tag">Two-phone preview</span></header>
+<h1 id="heading">Just the two of you</h1>
+<p id="sub">Choose a name for each phone. Both sides run on this page without Bluetooth.</p>
+<div class="tabs" aria-label="Select simulated phone">
+<button id="tab0" aria-pressed="true">Phone 1</button><button id="tab1" aria-pressed="false">Phone 2</button>
+</div>
+<div class="pair">
+<section class="panel" id="phone0" aria-label="Phone 1"></section>
+<section class="panel" id="phone1" aria-label="Phone 2"></section>
+</div>
+<div class="credits"><p>This demo clears when you leave the page. Use test text.</p><button id="reset" type="button" class="ghost">Reset</button></div>
+<details>
+<summary>What happens on real phones?</summary>
+<p>In the Android app, pair the two phones in Settings first. Compare the system pairing number. Leave Bluetooth on, even in airplane mode. Turn Wi-Fi off. Both users choose each other’s phone, one taps Wait and the other taps Join. Compare names and six digits in person before confirming. Keep both apps open.</p>
+<p>Short messages stay for 15 seconds. The app adds time for longer messages, up to 45 seconds. If either person chooses 45 seconds, both use that duration. The timer starts separately on each display. A text message carries up to 512 UTF-8 bytes. The four quick replies each use two bytes plus a two-byte receipt and Bluetooth overhead.</p>
+<p>Roomtone does not save chat history. The operating system, keyboards, other cameras and people viewing the screen are outside its control. This preview uses a single browser page and simulates both participants locally.</p>
+</details>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const section=i=>$('phone'+i);
+const encoder=new TextEncoder();
+const bytes=text=>encoder.encode(text).length;
+const clean=s=>s.normalize('NFC').replace(/[\s\p{Z}]+/gu,' ').replace(/[\p{Cc}\p{Cs}\u202a-\u202e\u2066-\u2069\ufeff]/gu,'').trim();
+const goodName=s=>s.length>0 && [...s].length<=24 && bytes(s)<=64 && /[\p{L}\p{N}]/u.test(s) && !/\p{Cf}/u.test(s);
+const valid=s=>!!s && bytes(s)<=512 && /[^\s\p{Cf}]/u.test(s);
+let people,phase,number,fixed,current,lines,deadline;
+const symbols=['Yes','No','Wait','●'];
+const logo=document.querySelector('svg');
+function duration(s){
+ if(fixed)return 45;
+ const words=s.split(' ').filter(Boolean).length;
+ const east=(s.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\u{20000}-\u{323af}]/gu)||[]).length;
+ const units=Math.max(words,Math.ceil([...s].length/6),Math.ceil(east/2));
+ return Math.min(45,Math.max(15,5+Math.ceil(units/2)));
+}
+function node(tag,cls,txt,parent){
+ const el=document.createElement(tag);el.className=cls;
+ if(txt!==undefined)el.textContent=txt;if(parent)parent.append(el);return el;
+}
+function btn(parent,label,cls,fn){
+ const el=node('button',cls,label,parent);el.type='button';el.onclick=fn;return el;
+}
+function field(parent,label,placeholder,limit){
+ const el=node('input','',undefined,parent);el.setAttribute('aria-label',label);el.placeholder=placeholder;
+ el.autocomplete='off';el.spellcheck=false;el.setAttribute('autocorrect','off');el.maxLength=limit;return el;
+}
+function choose(i){
+ current=i;
+ for(const n of [0,1]){
+  section(n).dataset.hidden=(i!==n);
+  $('tab'+n).setAttribute('aria-pressed',String(n===current));
+ }
+ if(phase==='live'&&people[i]?.tray){const t=people[i].tray;t.scrollTop=t.scrollHeight;}
+}
+function wipePanel(el){
+ el.querySelectorAll('input').forEach(x=>x.value='');
+ el.replaceChildren();
+}
+function title(h,s){$('heading').textContent=h;$('sub').textContent=s;}
+function card(i,state){
+ const el=section(i);wipePanel(el);el.classList.toggle('active',phase==='live');
+ const bar=node('div','line phonebar',undefined,el);
+ node('span','tag','Phone '+(i+1),bar);
+ const status=node('div','status',undefined,bar);
+ node('span','led','',status);node('span','',state,status);
+ return node('div',phase==='live'?'body chat':'body',undefined,el);
+}
+function reset(note){
+ phase='setup';fixed=false;number='';deadline=0;
+ if(lines)lines.forEach(l=>l.s='');
+ lines=[];people=[{},{}];choose(0);
+ title('Just the two of you',note||'Choose a name for each phone. Both sides run on this page without Bluetooth.');
+ $('reset').textContent='Reset';
+ [0,1].forEach(setup);
+}
+function setup(i){
+ const p=people[i],box=card(i,'Setup');
+ const nameBox=node('div','',undefined,box);const lab=node('label','legend','Your session name',nameBox);
+ const name=field(nameBox,'Name for phone '+(i+1),'Enter your name',48);name.id='name'+i;lab.htmlFor=name.id;
+ const pace=node('div','',undefined,box);
+ node('div','legend','Time on screen',pace);
+ const choices=node('div','choice',undefined,pace);
+ function select(long){p.fixed=long;auto.setAttribute('aria-pressed',String(!long));full.setAttribute('aria-pressed',String(long));}
+ const auto=btn(choices,'15–45 sec','',()=>select(false)),full=btn(choices,'Always 45 sec','',()=>select(true));select(false);
+ const help=node('p','help','Longer text gets more time. If either person chooses 45 seconds, both get 45.',box);
+ const end=node('div','formEnd',undefined,box);
+ function ready(){
+  const s=clean(name.value);
+  if(!goodName(s)){help.textContent='Use 1–24 characters with a letter or number, up to 64 UTF-8 bytes.';help.classList.add('problem');name.focus();return;}
+  p.name=s;p.ready=true;
+  if(people.every(x=>x.ready)){verify();return;}
+  const w=card(i,'Ready');node('h2','',s,w);node('p','','Waiting for a name on phone '+(2-i)+'.',w);choose(1-i);
+ }
+ btn(end,i===0?'Wait':'Join','wide',ready);
+ name.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)ready()};
+}
+function verify(){
+ phase='verify';fixed=people.some(p=>p.fixed);
+ number=String(100000+crypto.getRandomValues(new Uint32Array(1))[0]%900000);
+ deadline=performance.now()+60000;choose(0);
+ title('Check both screens','Compare both names and the six digits. Confirm once on each side.');
+ for(const i of [0,1]){
+  const p=people[i],box=card(i,'Confirm in person');
+  node('h2','',people[1-i].name,box);
+  node('p','','You appear as '+p.name+'.',box);
+  node('div','code',number.slice(0,3)+' '+number.slice(3),box);
+  node('p','','Messages clear after '+(fixed?'45 seconds.':'15–45 seconds.')+' Agree on what ● means before you start.',box);
+  const end=node('div','formEnd',undefined,box);
+  const ok=btn(end,'Names and digits match','wide',()=>{
+   if(performance.now()>=deadline)return reset('Confirmation expired. Try again.');
+   p.confirmed=true;
+   if(people.every(x=>x.confirmed))live();
+   else {ok.disabled=true;ok.textContent='Waiting for the other phone';choose(1-i);}
+  });
+ }
+}
+function live(){
+ phase='live';number='';choose(0);$('reset').textContent='End';
+ title('A quiet conversation','Tap ● for a shared signal, send a quick reply or write a message.');
+ for(const i of [0,1]){
+  const p=people[i],box=card(i,fixed?'45 sec':'15–45 sec');
+  node('h2','',people[1-i].name,box);
+  p.tray=node('div','tray',undefined,box);
+  const quick=node('div','quick',undefined,box);
+  p.buttons=symbols.map(s=>btn(quick,s,'',()=>transmit(i,s,false)));
+  p.buttons[3].setAttribute('aria-label','Send shared dot');
+  const row=node('div','compose',undefined,box);
+  p.draft=field(row,'Message from '+p.name,'Message',600);
+  p.send=btn(row,'Send','',()=>transmit(i,clean(p.draft.value),true));
+  p.count=node('p','count',undefined,box);
+  p.draft.oninput=()=>actions(i);
+  p.draft.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();p.send.click();}};
+  p.draft.addEventListener('beforeinput',e=>{if(e.inputType==='historyUndo'||e.inputType==='historyRedo')e.preventDefault()});
+ }
+ paint();
+}
+function actions(i){
+ const p=people[i],s=clean(p.draft.value),n=bytes(s),available=lines.filter(l=>l.from===i).length<8;
+ p.send.disabled=!available||!valid(s);for(const btn of p.buttons)btn.disabled=!available;
+ p.count.classList.toggle('problem',n>512);
+ p.count.textContent=!available?'Wait for an earlier message to clear.':n>512?'Shorten by '+(n-512)+' bytes.':n?n+' / 512 bytes  ·  '+duration(s)+' sec on screen':'Sending as '+p.name;
+}
+function transmit(i,s,typed){
+ if(phase!=='live'||!valid(s)||lines.filter(l=>l.from===i).length>=8)return;
+ lines.push({from:i,s,until:performance.now()+duration(s)*1000,labels:[]});
+ if(typed)people[i].draft.value='';
+ paint();
+}
+function paint(){
+ for(const i of [0,1]){
+  const p=people[i];p.tray.replaceChildren();
+  if(!lines.length){
+   const idle=node('div','idle',undefined,p.tray);idle.append(logo.cloneNode(true));
+   node('p','','No messages on screen. Anything you send here will disappear.',idle);
+  }
+  for(const l of lines){
+   const el=node('div','bubble'+(l.from===i?' mine':''),undefined,p.tray);
+   const body=node('div',l.s==='●'?'dot':'',l.s,el);body.dir='auto';
+   l.labels[i]=node('div','tagline','',el);
+  }
+  actions(i);
+ }
+ clocks();
+ for(const p of people)p.tray.scrollTop=p.tray.scrollHeight;
+}
+function clocks(){
+ const now=performance.now();
+ for(const l of lines)l.labels.forEach((el,i)=>{
+  const label=(l.from===i?'You':people[l.from].name)+' · '+Math.max(0,Math.ceil((l.until-now)/1000))+'s';
+  if(el.textContent!==label)el.textContent=label;
+ });
+}
+function tick(){
+ const now=performance.now();
+ if(phase==='verify'&&now>=deadline)return reset('Confirmation expired. Try again.');
+ if(phase!=='live')return;
+ const count=lines.length;
+ lines=lines.filter(l=>{if(l.until>now)return true;l.s='';l.labels.length=0;return false});
+ if(count!==lines.length)paint();else clocks();
+}
+$('tab0').onclick=()=>choose(0);$('tab1').onclick=()=>choose(1);
+$('reset').onclick=()=>reset('Session cleared. Choose two names to try again.');
+document.addEventListener('visibilitychange',()=>{if(document.hidden)reset('Session cleared when you left the page.')});
+window.addEventListener('pagehide',()=>reset());
+window.addEventListener('pageshow',e=>{if(e.persisted)reset()});
+setInterval(tick,125);reset();
+</script>
+</body>
+</html>

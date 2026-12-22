@@ -1,0 +1,153 @@
+package roomtone.note;
+
+import java.util.Arrays;
+import java.util.Locale;
+import java.util.UUID;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.text.Normalizer;
+import java.security.*;
+import java.security.interfaces.ECPublicKey;
+import java.security.spec.ECGenParameterSpec;
+import java.security.spec.X509EncodedKeySpec;
+import javax.crypto.*;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.crypto.spec.SecretKeySpec;
+
+/** Ephemeral, in-person, two-device experiment. No public infrastructure or durable identity. */
+final class Protocol {
+    static final int HELLO=1,READY=2,BOTH=3,NOTE=4,RECEIPT=5;
+    static final int KEY_LEN=91, INTRO_LEN=1+KEY_LEN, TAG_LEN=16, HEADER=5, LIMIT=160;
+    static final int FRAME_LIMIT=HEADER+TAG_LEN+LIMIT;
+    static final int MAX_AD_DATA=18+18+FRAME_LIMIT;
+    private static final byte[] DOMAIN=bytes("Roomtone Note v2");
+    private static final byte[] EMPTY=new byte[0];
+    private static byte[] bytes(String s){return s.getBytes(StandardCharsets.UTF_8);}
+    static void clear(byte[] data){if(data!=null)Arrays.fill(data,(byte)0);}
+    static byte[] join(byte[]... fields){
+        int n=0;for(byte[] f:fields)n+=f.length;
+        byte[] out=new byte[n];int at=0;
+        for(byte[] f:fields){System.arraycopy(f,0,out,at,f.length);at+=f.length;}
+        return out;
+    }
+    static String clean(String s){
+        return Normalizer.normalize(s.trim(),Normalizer.Form.NFC).replaceAll("\\s+"," ");
+    }
+    static boolean named(String s){
+        if(s.isEmpty()||s.length()>24)return false;
+        boolean ok=false;
+        for(int i=0;i<s.length();){
+            int c=s.codePointAt(i);i+=Character.charCount(c);
+            if(Character.getType(c)==Character.FORMAT||Character.isISOControl(c))return false;
+            if(Character.isLetterOrDigit(c))ok=true;
+        }
+        return ok;
+    }
+    static boolean validText(String s){
+        if(s==null||s.trim().isEmpty()||bytes(s).length>LIMIT)return false;
+        for(int i=0;i<s.length();){
+            int c=s.codePointAt(i);i+=Character.charCount(c);
+            if(Character.isISOControl(c)||Character.getType(c)==Character.SURROGATE||
+               c==0x2028||c==0x2029||(c>=0x202a&&c<=0x202e)||(c>=0x2066&&c<=0x2069))return false;
+        }
+        return true;
+    }
+    static long lifetime(String s){
+        // About 200 words/min with a 2 s allowance, plus a fallback for unspaced text.
+        int words=clean(s).split(" ").length;
+        long reading=Math.max(words*300L,s.codePointCount(0,s.length())*75L);
+        return Math.min(45000L,Math.max(15000L,2000L+reading));
+    }
+    private static byte[] hash(byte[]... blocks)throws GeneralSecurityException{
+        MessageDigest d=MessageDigest.getInstance("SHA-256");
+        for(byte[] b:blocks)d.update(b);return d.digest();
+    }
+    static UUID direction(String code,String from,String to)throws GeneralSecurityException{
+        byte[] b=hash(DOMAIN,new byte[]{0},bytes(code),new byte[]{0},bytes(clean(from).toLowerCase(Locale.ROOT)),
+            new byte[]{0},bytes(clean(to).toLowerCase(Locale.ROOT)));
+        b[6]=(byte)((b[6]&15)|128);b[8]=(byte)((b[8]&63)|128);
+        ByteBuffer v=ByteBuffer.wrap(b);UUID id=new UUID(v.getLong(),v.getLong());clear(b);return id;
+    }
+    private static byte[] raw(UUID id){
+        return ByteBuffer.allocate(16).putLong(id.getMostSignificantBits()).putLong(id.getLeastSignificantBits()).array();
+    }
+    private static byte[] mac(byte[] key,byte[]... parts)throws GeneralSecurityException{
+        Mac h=Mac.getInstance("HmacSHA256");h.init(new SecretKeySpec(key,"HmacSHA256"));
+        for(byte[] a:parts)h.update(a);return h.doFinal();
+    }
+    // RFC 5869, HKDF-SHA-256, one 32-byte block for each independent label.
+    static byte[] hkdf(byte[] salt,byte[] input,byte[] info)throws GeneralSecurityException{
+        byte[] prk=mac(salt,input);
+        try{return mac(prk,info,new byte[]{1});}finally{clear(prk);}
+    }
+    static final class Introduction {
+        private KeyPair pair;
+        final UUID me,them;
+        final byte[] hello;
+        Introduction(String code,String from,String to)throws GeneralSecurityException{
+            if(!named(clean(from))||!named(clean(to))||!code.matches("[0-9]{6}")||clean(from).equalsIgnoreCase(clean(to)))
+                throw new IllegalArgumentException("Choose distinct names and a six-digit room code.");
+            me=direction(code,from,to);them=direction(code,to,from);
+            if(me.equals(them))throw new IllegalArgumentException("Names are too similar.");
+            KeyPairGenerator gen=KeyPairGenerator.getInstance("EC");
+            gen.initialize(new ECGenParameterSpec("secp256r1"));pair=gen.generateKeyPair();
+            byte[] pub=pair.getPublic().getEncoded();
+            if(pub.length!=KEY_LEN)throw new GeneralSecurityException("Unexpected public key format");
+            hello=join(new byte[]{HELLO},pub);
+        }
+        Session accept(byte[] peerHello)throws GeneralSecurityException{
+            if(pair==null||peerHello.length!=INTRO_LEN||peerHello[0]!=HELLO||Arrays.equals(hello,peerHello))
+                throw new InvalidKeyException();
+            byte[] encoding=Arrays.copyOfRange(peerHello,1,INTRO_LEN);
+            ECPublicKey peer=(ECPublicKey)KeyFactory.getInstance("EC").generatePublic(new X509EncodedKeySpec(encoding));
+            if(!Arrays.equals(encoding,peer.getEncoded())||
+               !((ECPublicKey)pair.getPublic()).getParams().getOrder().equals(peer.getParams().getOrder()))
+                throw new InvalidKeyException();
+            KeyAgreement agreement=KeyAgreement.getInstance("ECDH");
+            agreement.init(pair.getPrivate());agreement.doPhase(peer,true);
+            byte[] secret=agreement.generateSecret();
+            try{
+                boolean first=me.compareTo(them)<0;
+                byte[] a=join(raw(me),hello),b=join(raw(them),peerHello);
+                byte[] transcript=hash(DOMAIN,first?a:b,first?b:a);
+                return new Session(first,transcript,secret);
+            }finally{clear(secret);}
+        }
+        void close(){pair=null;clear(hello);}
+    }
+    static final class Session {
+        private final byte[] tx,rx,transcript;
+        private boolean closed;
+        String digits;
+        Session(boolean first,byte[] transcript,byte[] shared)throws GeneralSecurityException{
+            this.transcript=transcript;
+            byte[] low=hkdf(transcript,shared,bytes("Roomtone Note v2 lower to higher"));
+            byte[] high=hkdf(transcript,shared,bytes("Roomtone Note v2 higher to lower"));
+            tx=first?low:high;rx=first?high:low;
+            byte[] match=hkdf(transcript,shared,bytes("Roomtone Note v2 compare"));
+            digits=String.format(Locale.ROOT,"%06d",(ByteBuffer.wrap(match).getInt()&0xffffffffL)%1_000_000L);
+            clear(match);
+        }
+        private byte[] process(boolean outgoing,byte[] head,byte[] input)throws GeneralSecurityException{
+            if(closed)throw new IllegalStateException("Ended");
+            // The sender allocates positive monotonic note numbers, each used once per type.
+            // Each direction has its own key. Repeats send the cached sealed frame.
+            byte[] nonce=new byte[12];System.arraycopy(head,0,nonce,nonce.length-HEADER,HEADER);
+            Cipher cipher=Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(outgoing?Cipher.ENCRYPT_MODE:Cipher.DECRYPT_MODE,
+                new SecretKeySpec(outgoing?tx:rx,"AES"),new GCMParameterSpec(128,nonce));
+            cipher.updateAAD(transcript);cipher.updateAAD(head);
+            return cipher.doFinal(input);
+        }
+        byte[] seal(int kind,int number,String body)throws GeneralSecurityException{
+            byte[] head=ByteBuffer.allocate(HEADER).put((byte)kind).putInt(number).array();
+            byte[] plain=body==null?EMPTY:bytes(body);
+            try{return join(head,process(true,head,plain));}finally{clear(plain);}
+        }
+        byte[] open(byte[] frame)throws GeneralSecurityException{
+            if(frame.length<HEADER+TAG_LEN||frame.length>FRAME_LIMIT)throw new GeneralSecurityException();
+            return process(false,Arrays.copyOf(frame,HEADER),Arrays.copyOfRange(frame,HEADER,frame.length));
+        }
+        void close(){closed=true;clear(tx);clear(rx);clear(transcript);digits=null;}
+    }
+}

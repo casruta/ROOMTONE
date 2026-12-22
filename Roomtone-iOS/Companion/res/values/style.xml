@@ -1,0 +1,17 @@
+<resources>
+    <color name="ink">#102F31</color>
+    <style name="Theme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">#F4F6F1</item>
+        <item name="android:statusBarColor">#F4F6F1</item>
+        <item name="android:navigationBarColor">#F4F6F1</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:colorAccent">#11695B</item>
+        <item name="android:editTextStyle">@style/PrivateField</item>
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowNoTitle">true</item>
+    </style>
+    <style name="PrivateField" parent="@android:style/Widget.Material.Light.EditText">
+        <item name="android:allowUndo">false</item>
+    </style>
+</resources>

@@ -1,0 +1,84 @@
+#if os(macOS) || os(Linux)
+import Foundation
+import XCTest
+@testable import RoomtoneCore
+
+final class AndroidPeerTests: XCTestCase {
+    func testSwiftAndJavaOverFragments() throws {
+        guard let path = ProcessInfo.processInfo.environment["ROOMTONE_CLASS_PATH"] else {
+            throw XCTSkip("Run bash Tools/check-android.sh to add the Java companion.")
+        }
+        let codes = (0..<32).map { String(format: "%06d", 29_573 + $0 * 1337) }
+        let peer = Process(), input = Pipe(), output = Pipe()
+        peer.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        peer.arguments = ["java", "-cp", path, "roomtone.join.PhonePeer"] + codes
+        peer.standardInput = input
+        peer.standardOutput = output
+        try peer.run()
+        defer {
+            try? input.fileHandleForWriting.close()
+            if peer.isRunning { peer.terminate() }
+        }
+        func line() throws -> String {
+            var text = Data()
+            while let data = try output.fileHandleForReading.read(upToCount: 1), let byte = data.first {
+                if byte == 10 { return String(decoding: text, as: UTF8.self) }
+                text.append(byte)
+            }
+            throw NoteError.closed
+        }
+        func write(_ value: String) throws {
+            try input.fileHandleForWriting.write(contentsOf: Data((value + "\n").utf8))
+        }
+        var reader = FrameReader(), transfer: UInt8 = 254
+        func next() throws -> Data {
+            let parts = try line().split(separator: " ")
+            let frames = try parts.compactMap { string in
+                reader.receive(try XCTUnwrap(Data(base64Encoded: String(string))), at: 10)
+            }
+            XCTAssertEqual(frames.count, 1)
+            return try XCTUnwrap(frames.first)
+        }
+        func send(_ packet: Data?) throws {
+            let chunks = LinkWire.fragments(try XCTUnwrap(packet), id: transfer)
+            try write(chunks.map { $0.base64EncodedString() }.joined(separator: " "))
+            transfer &+= 1
+        }
+        var orders = Set<Bool>()
+        for code in codes {
+            let id = try Identity("Arun","Sana",code:code,for:.notes)
+            orders.insert(id.transmit.precedes(id.receive))
+            let app = NoteSession(id, now: 0)
+            let wire = [id.transmit.uuidString, LinkWire.write, LinkWire.notify].joined(separator: " ")
+            XCTAssertEqual(try line(), wire.lowercased())
+            app.receive(try next(), at: 50)
+            try send(app.nextPacket(at: 60))
+            let digits = try line()
+            XCTAssertEqual(app.digits, digits)
+            try write("match")
+            app.receive(try next(), at: 400)
+            XCTAssertTrue(try app.confirm(at: 500))
+            try send(app.nextPacket(at: 500))
+            XCTAssertTrue(app.ready)
+            app.receive(try next(), at: 4_100)
+            XCTAssertEqual(app.received?.body, "Meet at the café?")
+            try send(app.nextPacket(at: 4_200))
+            XCTAssertTrue(try app.send("Yes ☁", at: 4_300))
+            try send(app.nextPacket(at: 4_400))
+            app.receive(try next(), at: 4_600)
+            XCTAssertEqual(app.delivery,.delivered)
+            app.receive(try next(), at: 5_100)
+            XCTAssertEqual(app.received?.body, String(repeating: "語", count: 53) + "?")
+            _ = app.nextPacket(at: 5_150) // simulate loss of the separate receipt
+            XCTAssertTrue(try app.send(String(repeating: "🌳", count: 40), at: 5_200))
+            try send(app.nextPacket(at: 5_300))
+            app.receive(try next(), at: 5_600)
+            XCTAssertEqual(app.delivery, .delivered)
+            app.close()
+        }
+        XCTAssertEqual(orders.count, 2)
+        peer.waitUntilExit()
+        XCTAssertEqual(peer.terminationStatus, 0)
+    }
+}
+#endif

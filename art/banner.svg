@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-labelledby="title">
+  <title id="title">ROOMTONE</title>
+  <rect width="1280" height="320" fill="#D32F2F"/>
+  <!-- Five columns and seven rows per glyph, with two empty columns between letters. -->
+  <g fill="#FFF" shape-rendering="crispEdges" transform="translate(316 118) scale(12)">
+    <path id="R" d="M0 0H4V1H1V3H4V4H1V7H0Z M4 1H5V3H4Z M2 4h1v1H2Z M3 5h1v1H3Z M4 6h1v1H4Z"/>
+    <path id="O" transform="translate(7)" d="M1 0H4V1H1Z M0 1H1V6H0Z M4 1H5V6H4Z M1 6H4V7H1Z"/>
+    <use xlink:href="#O" x="7"/>
+    <path id="M" transform="translate(21)" d="M0 0H1V1H2V2H1V7H0Z M4 0H5V7H4V2H3V1H4Z M2 2H3V4H2Z"/>
+    <path id="T" transform="translate(28)" d="M0 0H5V1H3V7H2V1H0Z"/>
+    <use xlink:href="#O" x="28"/>
+    <path id="N" transform="translate(42)" d="M0 0H1V2H2V3H1V7H0Z M2 3H3V4H2Z M4 0H5V7H4V5H3V4H4Z"/>
+    <path id="E" transform="translate(49)" d="M0 0H5V1H1V3H4V4H1V6H5V7H0Z"/>
+  </g>
+</svg>

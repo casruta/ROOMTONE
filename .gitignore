@@ -1,0 +1,35 @@
+# Local signing credentials and app provisioning
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.mobileprovision
+*.provisionprofile
+*.p8
+*.pem
+*.key
+.env
+.env.*
+local.properties
+
+# Build products and developer state
+out/
+.build/
+.swiftpm/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.class
+*.apk.idsig
+.gradle/
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+scratch/
+nearby-*.png
+
+# Only the designated test packages belong here.
+*.apk
+!/downloads/*.apk
+!/archive/experiments/downloads/*.apk

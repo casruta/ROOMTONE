@@ -1,0 +1,422 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		9CE8BB7669A9222D418DB0EB /* Assets.xcassets in Resources */ = {
+			isa = PBXBuildFile;
+			fileRef = 1053701D89DDA5CC3DE5D613 /* Assets.xcassets */;
+		};
+		E792502A180641FB9414EAD0 /* BluetoothLink.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = C6D6258FE124CE7B8B723623 /* BluetoothLink.swift */;
+		};
+		39C676E6A5AC0F1FE1CD55F3 /* Design.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = F3DB9EA22A9A79AB865886CD /* Design.swift */;
+		};
+		BBDF57E21D8BB609C47F24B2 /* NotesView.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = F0004B9722E07E67BED87548 /* NotesView.swift */;
+		};
+		641DC8CDFE3D7F0ED9DE9A4D /* PresenceView.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = D7858AF957DC83B2912488A3 /* PresenceView.swift */;
+		};
+		1F22A4BA3CBA84593445E88F /* PrivacyInfo.xcprivacy in Resources */ = {
+			isa = PBXBuildFile;
+			fileRef = 792F8F0C581C768BA309087E /* PrivacyInfo.xcprivacy */;
+		};
+		8C5BA86A57441723C8637B18 /* RoomtoneApp.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 1CEC9B43073C10438E48616E /* RoomtoneApp.swift */;
+		};
+		FB2AD15E35A2E00E26A3A0A9 /* SessionModel.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 6EF567FCC6B3FEAC78F3681D /* SessionModel.swift */;
+		};
+		BCB97485B090E024F568DCD3 /* SetupView.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 708482D4CD61B5C12D5F0035 /* SetupView.swift */;
+		};
+		8A463DDCC025E3F69594F7AE /* Fragments.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 50822C26B60BCCEB2F6B84CB /* Fragments.swift */;
+		};
+		0BC70BAE48552346C5BADFF0 /* Identity.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 1EDA9F0E72B1132CDEB8E3F6 /* Identity.swift */;
+		};
+		4658876CF75AD71DC037F151 /* NoteKeys.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 985A383989EF5E399E5380B9 /* NoteKeys.swift */;
+		};
+		5416460DE8B837AFCFECF84E /* NoteSession.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 0A4DAFBEED1396DF000C094A /* NoteSession.swift */;
+		};
+		2EEE2712A3ECF85CF77131CE /* SignalSender.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 1C413A73EFB554B560C64012 /* SignalSender.swift */;
+		};
+		0AE593DE4A6BCBC0E26BA0B7 /* Signals.swift in Sources */ = {
+			isa = PBXBuildFile;
+			fileRef = 8D4EEF19ED27693B641F363F /* Signals.swift */;
+		};
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		1053701D89DDA5CC3DE5D613 /* Assets.xcassets */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = folder.assetcatalog;
+			path = "Assets.xcassets";
+			sourceTree = "<group>";
+		};
+		C6D6258FE124CE7B8B723623 /* BluetoothLink.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "BluetoothLink.swift";
+			sourceTree = "<group>";
+		};
+		F3DB9EA22A9A79AB865886CD /* Design.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Design.swift";
+			sourceTree = "<group>";
+		};
+		F115EB11CFCB3C29471C7FB6 /* Info.plist */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.plist.xml;
+			path = "Info.plist";
+			sourceTree = "<group>";
+		};
+		F0004B9722E07E67BED87548 /* NotesView.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "NotesView.swift";
+			sourceTree = "<group>";
+		};
+		D7858AF957DC83B2912488A3 /* PresenceView.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "PresenceView.swift";
+			sourceTree = "<group>";
+		};
+		792F8F0C581C768BA309087E /* PrivacyInfo.xcprivacy */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = text.xml;
+			path = "PrivacyInfo.xcprivacy";
+			sourceTree = "<group>";
+		};
+		1CEC9B43073C10438E48616E /* RoomtoneApp.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "RoomtoneApp.swift";
+			sourceTree = "<group>";
+		};
+		6EF567FCC6B3FEAC78F3681D /* SessionModel.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "SessionModel.swift";
+			sourceTree = "<group>";
+		};
+		708482D4CD61B5C12D5F0035 /* SetupView.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "SetupView.swift";
+			sourceTree = "<group>";
+		};
+		50822C26B60BCCEB2F6B84CB /* Fragments.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Fragments.swift";
+			sourceTree = "<group>";
+		};
+		1EDA9F0E72B1132CDEB8E3F6 /* Identity.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Identity.swift";
+			sourceTree = "<group>";
+		};
+		985A383989EF5E399E5380B9 /* NoteKeys.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "NoteKeys.swift";
+			sourceTree = "<group>";
+		};
+		0A4DAFBEED1396DF000C094A /* NoteSession.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "NoteSession.swift";
+			sourceTree = "<group>";
+		};
+		1C413A73EFB554B560C64012 /* SignalSender.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "SignalSender.swift";
+			sourceTree = "<group>";
+		};
+		8D4EEF19ED27693B641F363F /* Signals.swift */ = {
+			isa = PBXFileReference;
+			lastKnownFileType = sourcecode.swift;
+			path = "Signals.swift";
+			sourceTree = "<group>";
+		};
+		B85952025165E20D482040CC /* Roomtone.app */ = {
+			isa = PBXFileReference;
+			explicitFileType = wrapper.application;
+			includeInIndex = 0;
+			path = Roomtone.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+		};
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		8AA1E183D656D22A03DF5851 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		C6221198E4B89178D55D8593 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				1053701D89DDA5CC3DE5D613 /* Assets.xcassets */,
+				C6D6258FE124CE7B8B723623 /* BluetoothLink.swift */,
+				F3DB9EA22A9A79AB865886CD /* Design.swift */,
+				F115EB11CFCB3C29471C7FB6 /* Info.plist */,
+				F0004B9722E07E67BED87548 /* NotesView.swift */,
+				D7858AF957DC83B2912488A3 /* PresenceView.swift */,
+				792F8F0C581C768BA309087E /* PrivacyInfo.xcprivacy */,
+				1CEC9B43073C10438E48616E /* RoomtoneApp.swift */,
+				6EF567FCC6B3FEAC78F3681D /* SessionModel.swift */,
+				708482D4CD61B5C12D5F0035 /* SetupView.swift */,
+			);
+			name = "App";
+			path = "App";
+			sourceTree = "<group>";
+		};
+		53B8FC610B6D2DE6D09AC476 /* RoomtoneCore */ = {
+			isa = PBXGroup;
+			children = (
+				50822C26B60BCCEB2F6B84CB /* Fragments.swift */,
+				1EDA9F0E72B1132CDEB8E3F6 /* Identity.swift */,
+				985A383989EF5E399E5380B9 /* NoteKeys.swift */,
+				0A4DAFBEED1396DF000C094A /* NoteSession.swift */,
+				1C413A73EFB554B560C64012 /* SignalSender.swift */,
+				8D4EEF19ED27693B641F363F /* Signals.swift */,
+			);
+			name = "RoomtoneCore";
+			path = "Sources/RoomtoneCore";
+			sourceTree = "<group>";
+		};
+		ACE1081E661257733187EAEE /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B85952025165E20D482040CC /* Roomtone.app */,
+			);
+			name = "Products";
+			sourceTree = "<group>";
+		};
+		8F08D0A6ACBB0B2C8B7AE4C4 /* Main */ = {
+			isa = PBXGroup;
+			children = (
+				C6221198E4B89178D55D8593 /* App */,
+				53B8FC610B6D2DE6D09AC476 /* RoomtoneCore */,
+				ACE1081E661257733187EAEE /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		0A5E608B2BA1689BE0DB6F3A /* Roomtone */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 08D5373F02AF6F60D3042C99 /* Build configuration list for PBXNativeTarget "Roomtone" */;
+			buildPhases = (
+				0264589A2825381C0AECAA8E /* Sources */,
+				8AA1E183D656D22A03DF5851 /* Frameworks */,
+				8D526C89897B4249140B35DF /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = Roomtone;
+			productName = Roomtone;
+			productReference = B85952025165E20D482040CC /* Roomtone.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		55E1DA2356F74746309350F1 /* Project object */ = {
+			isa = PBXProject;
+			attributes = { LastSwiftUpdateCheck = 1500; LastUpgradeCheck = 1500; TargetAttributes = { 0A5E608B2BA1689BE0DB6F3A = { CreatedOnToolsVersion = 15.0; ProvisioningStyle = Automatic; }; }; };
+			buildConfigurationList = 883ECF65FAEC8A38019E91F3 /* Build configuration list for PBXProject "Roomtone" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base,);
+			mainGroup = 8F08D0A6ACBB0B2C8B7AE4C4 /* Main */;
+			productRefGroup = ACE1081E661257733187EAEE /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				0A5E608B2BA1689BE0DB6F3A /* Roomtone */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		8D526C89897B4249140B35DF /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9CE8BB7669A9222D418DB0EB /* Assets.xcassets in Resources */,
+				1F22A4BA3CBA84593445E88F /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		0264589A2825381C0AECAA8E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E792502A180641FB9414EAD0 /* BluetoothLink.swift in Sources */,
+				39C676E6A5AC0F1FE1CD55F3 /* Design.swift in Sources */,
+				BBDF57E21D8BB609C47F24B2 /* NotesView.swift in Sources */,
+				641DC8CDFE3D7F0ED9DE9A4D /* PresenceView.swift in Sources */,
+				8C5BA86A57441723C8637B18 /* RoomtoneApp.swift in Sources */,
+				FB2AD15E35A2E00E26A3A0A9 /* SessionModel.swift in Sources */,
+				BCB97485B090E024F568DCD3 /* SetupView.swift in Sources */,
+				8A463DDCC025E3F69594F7AE /* Fragments.swift in Sources */,
+				0BC70BAE48552346C5BADFF0 /* Identity.swift in Sources */,
+				4658876CF75AD71DC037F151 /* NoteKeys.swift in Sources */,
+				5416460DE8B837AFCFECF84E /* NoteSession.swift in Sources */,
+				2EEE2712A3ECF85CF77131CE /* SignalSender.swift in Sources */,
+				0AE593DE4A6BCBC0E26BA0B7 /* Signals.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		0F1F8512A81477989031D39A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ONLY_ACTIVE_ARCH = YES;
+				ENABLE_TESTABILITY = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		78D2C33771B56FE8A3B08B8D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				COPY_PHASE_STRIP = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		79A3EFB9E0590CC988D1FB24 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = org.example.RoomtoneNearby;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = "1";
+			};
+			name = Debug;
+		};
+		598C1BAAA489A491352C5866 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = org.example.RoomtoneNearby;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = "1";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		883ECF65FAEC8A38019E91F3 /* Build configuration list for PBXProject "Roomtone" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0F1F8512A81477989031D39A /* Debug */,
+				78D2C33771B56FE8A3B08B8D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		08D5373F02AF6F60D3042C99 /* Build configuration list for PBXNativeTarget "Roomtone" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				79A3EFB9E0590CC988D1FB24 /* Debug */,
+				598C1BAAA489A491352C5866 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 55E1DA2356F74746309350F1 /* Project object */;
+}

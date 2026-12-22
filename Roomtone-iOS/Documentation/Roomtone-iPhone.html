@@ -1,0 +1,614 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>Roomtone for iPhone · Offline trial</title>
+<link rel="icon" href="data:,">
+<style>:root{--ink:#102f31;--sub:#496361;--teal:#0e6854;--mint:#c4f3e1;--paper:#f4f6f1;--soft:#e1ebe5;--line:#d6e2dc;--white:#fff;--error:#974024;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{max-width:1000px;margin:0 auto;padding:0 30px}
+svg{display:block}
+button,select,input{font:inherit;color:inherit;min-width:0}
+button,select{cursor:pointer}
+button{font-weight:650;color:var(--ink);background:var(--soft);border:0;border-radius:15px;min-height:46px;padding:10px 17px;line-height:1.3;touch-action:manipulation}
+button:not(:disabled):hover{filter:brightness(.94)}
+button:active:not(:disabled){transform:translateY(1px)}
+button:disabled,select:disabled{opacity:.48;cursor:default}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
+input:not([type=checkbox]),select{display:block;min-height:47px;padding:10px 12px;background:var(--paper);border:1px solid var(--line);border-radius:13px;font-weight:500;width:100%;font-size:16px}
+input[type=checkbox]{width:19px;height:19px;accent-color:var(--teal);margin:0}
+label{display:grid;font-size:13px;font-weight:650;gap:6px;min-width:0}
+h1,h2,p{margin:0}
+h1{font-size:clamp(34px,5.3vw,55px);line-height:1.08;letter-spacing:-.055em;font-weight:735}
+h2{font-size:23px;line-height:1.25;letter-spacing:-.035em}
+p{max-width:69ch;color:var(--sub)}
+p+p{margin-top:10px}
+strong{font-weight:675;color:var(--ink)}
+header,.row,.top,.lead,footer{display:flex;justify-content:space-between;align-items:center;gap:12px}
+header{height:78px}
+.brand{font-size:22px;letter-spacing:-.05em;font-weight:735;display:flex;gap:9px;align-items:center}
+.brand span{font-size:16px;color:var(--sub);font-weight:500;letter-spacing:-.025em}
+.brand svg{width:39px;height:36px;color:var(--teal)}
+.badge{background:var(--soft);color:var(--teal);padding:6px 12px;border-radius:20px;font-size:12px;font-weight:680}
+nav{display:flex;border-bottom:1px solid var(--line);gap:28px}
+nav button{min-height:48px;padding:8px 2px;background:none;border-radius:0;color:var(--sub);font-size:15px;border-bottom:3px solid transparent;margin-bottom:-1px}
+nav button[aria-pressed=true]{color:var(--teal);border-bottom-color:var(--teal)}
+nav button:hover{text-decoration:underline;text-underline-offset:4px}
+.lead{gap:34px;margin:36px 0 28px}
+.lead p{font-size:17px;margin-top:12px;max-width:58ch}
+.micro{font-size:13px;color:var(--sub);padding:8px 0 8px 23px;border-left:1px solid #c7d6cc;flex-shrink:0;line-height:1.7}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--teal);margin-right:7px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+article,.lab{padding:24px 26px;background:var(--white);border-radius:26px;border:1px solid var(--line);min-width:0}
+.top strong{font-size:19px;letter-spacing:-.035em}
+.top span,.tiny,.readout,.endrow,#state,.row output{font-size:14px;color:var(--sub)}
+.top span{font-variant-numeric:tabular-nums}
+.reading{display:flex;gap:17px;align-items:center;padding:17px 20px;background:var(--paper);border-radius:19px;margin:17px 0 11px;min-height:107px}
+.reading svg{width:68px;height:65px;color:var(--sub);opacity:.35;flex-shrink:0}
+.eyebrow{text-transform:uppercase;font-weight:680;letter-spacing:.095em;font-size:11px;color:var(--sub)}
+.reading h2{font-size:clamp(21px,3.4vw,32px);margin-top:3px}
+.radio.present .reading{background:var(--mint)}
+.radio.present .reading svg{opacity:1;color:var(--teal)}
+.readout{min-height:28px;margin-bottom:8px}
+.readout.decoded{font-weight:650;color:var(--teal)}
+.primary{background:#123b39;color:#fff;min-height:47px;padding-inline:19px}
+.primary.manual,#verify button{width:100%}
+.manual.active{background:var(--mint);color:var(--ink)}
+.lab{margin-top:18px}
+.lab .row h2{font-size:22px}
+.text{color:var(--teal);background:none;padding:6px 0;font-size:14px;min-height:38px}
+.text:hover{text-decoration:underline}
+.settings,.form{display:grid;grid-template-columns:1fr .8fr 1fr 1.45fr;gap:14px;align-items:end;margin-top:18px}
+.form{grid-template-columns:repeat(3,minmax(0,1fr));margin:0}
+.timelines{display:grid;gap:9px;margin-top:23px}
+.timelines>div{display:flex;align-items:center}
+.timelines>div>span{font-size:13px;font-weight:650;width:56px;color:var(--sub)}
+.track{height:14px;flex:1;position:relative;border-radius:5px;background:#edf3f0;overflow:hidden}
+.track span,.track i{height:100%;position:absolute;top:0;left:0;border-radius:4px}
+.track span{background:#2b675f}
+#seen span{background:#4fba91}
+.track i{width:2px;background:#102f31}
+.endrow{margin-top:18px;flex-wrap:wrap}
+.endrow button{flex-shrink:0}
+.check{display:flex;gap:9px;align-items:center;cursor:pointer}
+#trial{font-variant-numeric:tabular-nums}
+#joinError{flex:1}
+.explain{margin:18px 3px 0}
+summary{cursor:pointer;font-size:15px;font-weight:650;color:var(--teal);padding:10px 0}
+details p{max-width:85ch}
+#meeting>.row{margin-bottom:12px}
+#verify p,.steps p{margin:5px 0 18px}
+#chat h2,#verify h2,.note p,.note div{overflow-wrap:anywhere}
+.digits{font:650 clamp(27px,5.4vw,42px)/1.2 ui-monospace,SFMono-Regular,monospace;color:var(--teal);text-align:center;background:var(--mint);border-radius:15px;margin:18px 0;padding:23px 8px;letter-spacing:.03em}
+#chat h2{margin-bottom:15px}
+.note{background:var(--paper);border-radius:16px;padding:13px 15px;margin-bottom:10px}
+.note.mine{background:var(--mint)}
+.note p{font-size:19px;font-weight:580;color:var(--ink);margin:4px 0;white-space:pre-wrap}
+#chat input{margin:16px 0 9px}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:12px}
+.quick button{font-size:14px;padding:8px 4px;min-height:44px}
+#state{margin-top:15px}
+.steps>div{display:flex;gap:22px;padding:21px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.steps>div:last-child{border-bottom:0;padding-bottom:3px}
+.steps>div:first-child{padding-top:4px}
+.steps>div>span{background:var(--mint);color:var(--teal);font-weight:700;font-size:14px;padding:9px 13px;border-radius:14px}
+.steps p{max-width:76ch;margin:9px 0 0;overflow-wrap:anywhere}
+footer{font-size:12px;color:var(--sub);margin:32px 0 20px;border-top:1px solid var(--line);padding-top:16px;flex-wrap:wrap}
+@media(max-width:740px){
+ body{padding:0 18px}.lead{display:block;margin:24px 0 19px}.lead p{font-size:15px;margin-top:9px}
+ .micro{padding:0;border:0;margin-top:9px;font-size:12px}.micro br{display:none}.micro br+span{margin-left:5px}
+ .micro{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.micro .dot{margin-right:3px}
+ .pair{gap:12px}article,.lab{padding:17px;border-radius:21px}.reading{gap:12px;padding:14px 12px;min-height:88px}
+ .reading svg{width:41px;height:42px}.settings{grid-template-columns:1fr 1fr;gap:12px}.form{grid-template-columns:1fr}
+ .endrow #joinError{flex-basis:100%}.endrow #meet{width:100%}.steps>div{gap:12px}
+ .steps>div>span{padding:5px 7px;font-size:12px;border-radius:10px}
+ #chat{grid-template-columns:1fr}.quick{gap:6px}
+}
+@media(max-width:570px){
+ header{height:64px}.brand{font-size:20px;gap:7px}.brand svg{width:33px}.brand span{font-size:14px}
+ .badge{padding:5px 9px;font-size:11px}nav{gap:20px}nav button{font-size:14px;min-height:43px}
+ #radios,#verify .pair{grid-template-columns:1fr}
+ .radio{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 10px}
+ .radio .top,.radio .readout{grid-column:1/-1}
+ .radio .readout{margin:0;min-height:20px;font-size:13px}
+ .top strong{font-size:16px}.radio .manual{grid-column:2;grid-row:2;padding:10px 12px;font-size:14px;width:auto}
+ .reading{margin:0;min-height:67px;padding:9px 11px;gap:9px;border-radius:14px}
+ .reading svg{width:33px}.reading h2{font-size:18px}.eyebrow{font-size:10px;letter-spacing:.04em}
+ .lab{margin-top:12px}p,#explain{font-size:15px}.lab .row h2,.steps h2{font-size:20px}
+ .settings button{font-size:14px;padding:9px;min-height:49px}.digits{margin:10px 0;padding:16px}
+ #verify article h2{font-size:19px}.endrow{gap:10px}.settings{gap:10px}
+ footer{margin-top:19px;gap:4px}
+}
+@media(max-width:375px){body{padding:0 12px}.brand span,.reading svg{display:none}.radio,.lab{padding:13px}nav{gap:15px}.settings button{padding:8px 4px}.primary.manual{font-size:13px}.steps>div{gap:9px}}
+@media(min-width:741px){.micro span:last-child{display:block}}
+.limit{background:#fff0df;color:#7a3218;font-size:14px;margin-bottom:10px;width:100%}
+.check-panel{margin-top:14px;border-top:1px solid var(--line)}.check-panel .row{margin-top:10px;justify-content:start}.check-panel summary{font-size:14px}
+</style>
+<noscript><style>main #install[hidden]{display:block!important}main #signals,main #notes,nav{display:none!important}</style></noscript></head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute"><symbol id="waves" viewBox="0 0 100 80">
+<g stroke="currentColor" stroke-width="6.5" fill="none" stroke-linecap="round"><path d="M20 13a31 31 0 0 0 0 54M80 13a31 31 0 0 1 0 54M27 25a17 17 0 0 0 0 30M73 25a17 17 0 0 1 0 30"/></g>
+<circle cx="36" cy="40" r="6.5" fill="currentColor"/><circle cx="64" cy="40" r="6.5" fill="currentColor"/></symbol></svg>
+<header><div class="brand"><svg aria-hidden="true"><use href="#waves"/></svg>Roomtone <span>for iPhone</span></div><div class="badge">Local demo</div></header>
+<nav aria-label="Walkthrough">
+<button data-page="notes" aria-pressed="true">Notes</button><button data-page="signals" aria-pressed="false">Presence</button><button data-page="install" aria-pressed="false">Setup guide</button>
+</nav>
+<main>
+<section id="signals" hidden>
+<div class="lead">
+ <div><h1>Now you see me.</h1>
+ <p>Tap <strong>Announce</strong> on either phone. Go quiet and watch the other phone wait two seconds before it stops showing the signal.</p></div>
+ <div class="micro"><span class="dot"></span>Simulation on this page<span>· No Bluetooth or audio</span></div>
+</div>
+<div class="pair" id="radios">
+ <article class="radio" id="phone0">
+ <div class="top"><strong>Phone 1</strong><span id="sending0">Quiet</span></div>
+ <div class="reading"><svg aria-hidden="true"><use href="#waves"/></svg><div><div class="eyebrow">From phone 2</div><h2 id="signal0" aria-live="polite">Listening</h2></div></div>
+ <div class="readout" id="result0">No pattern yet</div>
+ <button class="manual primary" id="manual0">Announce</button>
+ </article>
+ <article class="radio" id="phone1">
+ <div class="top"><strong>Phone 2</strong><span id="sending1">Quiet</span></div>
+ <div class="reading"><svg aria-hidden="true"><use href="#waves"/></svg><div><div class="eyebrow">From phone 1</div><h2 id="signal1" aria-live="polite">Listening</h2></div></div>
+ <div class="readout" id="result1">No pattern yet</div>
+ <button class="manual primary" id="manual1">Announce</button>
+ </article>
+</div>
+<div class="lab">
+ <div class="row"><h2>Send a pattern</h2><button class="text" id="reset">Reset</button></div>
+ <p id="explain">Each appearance is a burst. Phone 1 sends B to phone 2 in three bursts.</p>
+ <div class="settings">
+  <label>Code<select id="method"><option>Count</option><option>Words</option><option>Morse</option><option>Checked</option></select></label>
+  <label>Send<select id="symbol" aria-label="Letter or word"></select></label>
+  <label>Playback<select id="speed"><option value="4">4×</option><option value="1">Real time</option><option value="12">12×</option></select></label>
+  <button class="primary" id="launch">Send B</button>
+ </div>
+ <div class="timelines">
+  <div><span>Sent</span><div class="track" id="sent"></div></div>
+  <div><span>Seen</span><div class="track" id="seen"></div></div>
+ </div>
+ <div class="row endrow"><label class="check"><input type="checkbox" id="drop">Miss the last burst</label><output id="trial"></output></div>
+</div>
+<details class="explain"><summary>What could go wrong?</summary><p>Try B with a missing burst. The other phone counts two and reads A. The Checked code uses four bursts and tests the timing of both signals and gaps. It can reject some damaged patterns. Many missed reports can still give a wrong result.</p><p>In this demonstration a visible burst gives a report every 100 milliseconds. The phone app relies on actual iOS callbacks. Walls, bodies, foreground activity and the radio scheduler can all change what arrives. Waiting longer helps only if a signal sometimes reaches the listener.</p></details>
+</section>
+<section id="notes">
+<div class="lead"><div><h1>A note that fades.</h1><p>Try sending a tiny encrypted note between two simulated phones. You choose both names. No Bluetooth or network is used here.</p></div><div class="micro"><span class="dot"></span>Local simulation<span>· Use test text only</span></div></div>
+<div class="lab" id="setup">
+ <div class="form">
+  <label>Host name<input type="text" id="host" autocomplete="off" spellcheck="false" placeholder="Your name" maxlength="24"></label>
+  <label>Joiner name<input type="text" id="guest" autocomplete="off" spellcheck="false" placeholder="Their name" maxlength="24"></label>
+  <label>Room code<input id="room" inputmode="numeric" type="password" maxlength="6" autocomplete="off" placeholder="Six digits"></label>
+ </div>
+ <div class="row endrow"><span id="joinError" role="status">On real phones, reverse the names and use the same six digits.</span><button id="meet" class="primary">Start simulation</button></div>
+</div>
+<div id="meeting" hidden>
+ <div class="row"><strong id="time"></strong><button class="text" id="end">End and clear</button></div>
+ <div id="verify">
+ <p>Compare this new number. Confirm on both sides only if all six digits match.</p>
+ <div class="pair">
+ <article><span class="eyebrow">Host</span><h2 id="name0"></h2><div class="digits" id="digits0"></div><button class="primary" id="confirm0">The numbers match</button></article>
+ <article><span class="eyebrow">Joiner</span><h2 id="name1"></h2><div class="digits" id="digits1"></div><button class="primary" id="confirm1">The numbers match</button></article>
+ </div></div>
+ <div id="chat" class="pair" hidden></div>
+ <p id="state" role="status"></p>
+</div>
+<details class="explain"><summary>How small is a note?</summary><p>“OK” takes two UTF-8 bytes. Encryption and the delivery header bring it to 23 bytes. A phone that accepts at least 23 bytes per Bluetooth value can send that in one write. On the smallest supported link the app uses two writes totalling 27 bytes. Radio overhead, setup, retries and the receipt are additional.</p></details>
+<details class="explain"><summary>What does the confirmation mean?</summary><p>The second number is derived from both phones’ temporary keys. Comparing it with the other person helps check who joined. The initial six-digit room code is only a discovery filter.</p><p>Each note can contain up to 160 UTF-8 bytes. Each phone shows its latest outgoing and incoming notes for 15–45 seconds, or until replaced or cleared. A delivery receipt confirms processing by the other app. Someone could still photograph the screen or keep a copy.</p></details>
+</section>
+<section id="install" hidden>
+<div class="lead"><div><h1>From demo to iPhone.</h1><p>Use the native app for a Bluetooth trial. Only the setup and installation steps need a Mac and Apple signing.</p></div><div class="micro"><span class="dot"></span>iPhone · iOS 16+<span>· Android companion · 12+</span></div></div>
+<div class="lab steps">
+ <div><span>01</span><div><h2>Install from the project</h2><p>On a Mac, unzip the project and open <strong>Roomtone.xcodeproj</strong> in Xcode. Select the Roomtone app target and open <strong>Signing &amp; Capabilities</strong>. Choose a team, leave automatic signing on and give the app a unique bundle identifier.</p><p>Connect your iPhone, trust the Mac, enable Developer Mode if asked, choose that device and press Run. Use Xcode with support for the phone’s iOS version. Repeat for the second iPhone. The project is unsigned and has no App Store or TestFlight listing.</p></div></div>
+ <div><span>02</span><div><h2>Choose the other phone</h2><p>Both iPhones run Roomtone. For an Android partner, use <strong>Roomtone Presence</strong> in standard mode for signals, or <strong>Roomtone Join</strong> for notes. The earlier Android Roomtone Note uses a different transport.</p></div></div>
+ <div><span>03</span><div><h2>Meet a metre apart</h2><p>Allow Bluetooth on each phone. You can turn off Wi-Fi and cellular service. In airplane mode, turn Bluetooth back on where allowed. Enter two different names in reverse order with the same fresh six digits. Keep both screens awake and unlocked.</p></div></div>
+ <div><span>04</span><div><h2>Try both directions</h2><p>In <strong>Presence</strong> both tap Start listening. One taps Announce, then Go quiet. Swap roles. For a word, select Words on both and send Here. For a note, one iPhone chooses Host and the other phone joins. Compare the second number in person before confirming.</p></div></div>
+ <div><span>05</span><div><h2>Measure what gets through</h2><p>In Notes, expand Delivery check. Reset on both phones. Tap Send OK five times, waiting for each receipt. Compare the number confirmed with the other phone’s received count. Reverse directions. Try 1, 10 and 30 metres, then 50 or 100 metres outdoors where safe. A separate Range test in Presence counts ten timed bursts. No distance has been verified on physical phones.</p></div></div>
+</div>
+<details class="explain"><summary>Trouble connecting?</summary><p>Keep the app open and check Bluetooth permission in Settings. Swap the names, check the fresh code and choose the same mode on both devices. End and restart on both if a number differs, a device goes to sleep or a room closes. An iPhone can host or join. Roomtone Join on Android only joins.</p></details>
+</section>
+<noscript>This viewer has disabled scripts. Open the downloaded page in a current browser to use the simulation. The setup guide still applies.</noscript>
+</main>
+<footer><span>Roomtone · iPhone experiment</span><span>Foreground only · Five-minute sessions</span></footer>
+<script>// Web Crypto peer for the local demonstration and the Java interoperability test.
+// No device interfaces, persistence or network calls.
+class Wire {
+  static HELLO=1; static READY=2; static BOTH=3; static NOTE=4; static ACK=5;
+  static domain='Roomtone Note v2';
+  static bytes(...blocks){
+    const arrays=blocks.map(b=>typeof b==='string'?new TextEncoder().encode(b):new Uint8Array(b));
+    const output=new Uint8Array(arrays.reduce((n,b)=>n+b.length,0));
+    let p=0;
+    for(const b of arrays){output.set(b,p);p+=b.length;}
+    return output;
+  }
+  static async hash(...data){return new Uint8Array(await crypto.subtle.digest('SHA-256',Wire.bytes(...data)));}
+  static clean(s){return s.trim().normalize('NFC').replace(/[ \t\r\n\v\f]+/g,' ');}
+  static async direction(code,a,b){
+    const v=(await Wire.hash(Wire.domain,[0],code,[0],Wire.clean(a).toLowerCase(),[0],Wire.clean(b).toLowerCase())).slice(0,16);
+    v[6]=(v[6]&15)|128;v[8]=(v[8]&63)|128;return v;
+  }
+  static async create(code,me,peer){
+    const w=new Wire();
+    w.out=await Wire.direction(code,me,peer);
+    w.in=await Wire.direction(code,peer,me);
+    w.algorithm={name:'ECDH',namedCurve:'P-256'};
+    const keys=await crypto.subtle.generateKey(w.algorithm,false,['deriveBits']);
+    w.privateKey=keys.privateKey;
+    w.hello=Wire.bytes([Wire.HELLO],await crypto.subtle.exportKey('spki',keys.publicKey));
+    w.serial=0;w.seen=0;w.confirmed=false;
+    return w;
+  }
+  static comesFirst(a,b){
+    // The Java UUID comparator orders its two 64-bit components as signed integers.
+    for(let j=0;j<16;j++){
+      const mask=j%8===0?128:0;
+      if(a[j]!==b[j])return (a[j]^mask)<(b[j]^mask);
+    }
+    throw Error('Names must be different.');
+  }
+  async meet(other){
+    if(!this.privateKey||other.length!==92||other[0]!==1)throw Error('Unexpected introduction.');
+    const key=await crypto.subtle.importKey('spki',other.slice(1),this.algorithm,false,[]);
+    const shared=new Uint8Array(await crypto.subtle.deriveBits({name:'ECDH',public:key},this.privateKey,256));
+    this.privateKey=null;
+    const first=Wire.comesFirst(this.out,this.in);
+    const left=Wire.bytes(this.out,this.hello),right=Wire.bytes(this.in,other);
+    this.salt=await Wire.hash(Wire.domain,first?left:right,first?right:left);
+    const base=await crypto.subtle.importKey('raw',shared,'HKDF',false,['deriveBits']);shared.fill(0);
+    const derive=label=>crypto.subtle.deriveBits({name:'HKDF',hash:'SHA-256',salt:this.salt,
+       info:Wire.bytes(Wire.domain+' '+label)},base,256);
+    const secret=async label=>crypto.subtle.importKey('raw',await derive(label),'AES-GCM',false,['encrypt','decrypt']);
+    const [low,high,digest]=await Promise.all([secret('lower to higher'),secret('higher to lower'),derive('compare')]);
+    this.tx=first?low:high;this.rx=first?high:low;
+    return String(new DataView(digest).getUint32(0)%1000000).padStart(6,'0');
+  }
+  options(h){return {name:'AES-GCM',iv:Wire.bytes(new Uint8Array(7),h),additionalData:Wire.bytes(this.salt,h),tagLength:128};}
+  async seal(kind,number,s=''){
+    const head=new Uint8Array(5);head[0]=kind;new DataView(head.buffer).setUint32(1,number);
+    const plain=Wire.bytes(s);
+    try{return Wire.bytes(head,await crypto.subtle.encrypt(this.options(head),this.tx,plain));}
+    finally{plain.fill(0);}
+  }
+  async open(frame){
+    if(frame.length<21||frame.length>181)throw Error('Incomplete note.');
+    const head=frame.slice(0,5);
+    const number=new DataView(head.buffer,head.byteOffset,5).getUint32(1);
+    const data=new Uint8Array(await crypto.subtle.decrypt(this.options(head),this.rx,frame.slice(5)));
+    try{return {kind:head[0],number,body:new TextDecoder('utf-8',{fatal:true}).decode(data)};}
+    finally{data.fill(0);}
+  }
+  async approve(both=false){
+    if(this.confirmed)throw Error('Already confirmed.');
+    this.confirmed=true;
+    return Wire.bytes(this.hello,await this.seal(both?Wire.BOTH:Wire.READY,0));
+  }
+  async checkApproval(other){
+    const m=await this.open(other.slice(92));
+    if(![Wire.READY,Wire.BOTH].includes(m.kind)||m.number||m.body)throw Error('Wrong confirmation.');
+    this.partnerConfirmed=true;
+  }
+  async send(text){
+    if(!this.confirmed||!this.partnerConfirmed||this.serial>=65535||!text.trim()||Wire.bytes(text).length>160)throw Error('Check the note.');
+    return this.seal(Wire.NOTE,65536*(++this.serial)+this.seen,text);
+  }
+  async receive(frame){
+    if(!this.confirmed||!this.partnerConfirmed)throw Error('Check both numbers.');
+    const m=await this.open(frame);
+    if(m.kind!==Wire.NOTE||!m.body||(m.number>>>16)<=this.seen)throw Error('Unexpected sequence.');
+    this.seen=m.number>>>16;
+    return {text:m.body,receipt:await this.seal(Wire.ACK,this.seen),carried:m.number&65535};
+  }
+  async receipt(frame){
+    const m=await this.open(frame);
+    return m.kind===Wire.ACK&&m.number===this.serial&&!m.body;
+  }
+  end(){this.privateKey=this.tx=this.rx=this.hello=this.salt=this.in=this.out=null;}
+}
+</script>
+<script>'use strict';
+const $=id=>document.getElementById(id);
+const show=(id,v)=>{const e=$(id);if(e&&e.textContent!==String(v))e.textContent=v};
+const clock=()=>performance.now();
+const words=['Here','Yes','No','Wait'],alphabet=Array.from('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+const morse=['.-','-...','-.-.','-..','.','..-.','--.','....','..','.---','-.-','.-..','--','-.','---','.--.','--.-','.-.','...','-','..-','...-','.--','-..-','-.--','--..'];
+const pairs=['000','011','110','101'];
+function checked(i){
+ const b=i.toString(2).padStart(5,'0').split('').map(Number);
+ return b.join('')+(b[1]^b[3])+(b[0]^b[2]^b[4]);
+}
+function schedule(mode,i){
+ const bits=mode==='Words'?pairs[i]:mode==='Checked'?checked(i):'';
+ const lengths=bits?Array.from(bits,(x,k)=>k%2?(x==='1'?4700:2500):(x==='1'?5100:2100))
+   :Array.from(mode==='Count'?'.'.repeat(i+2):morse[i],x=>x==='.'?1500:4500).flatMap(n=>[n,3000]).slice(0,-1);
+ let end=0;const windows=[];
+ lengths.forEach((n,i)=>{if(!(i%2))windows.push({a:end,b:end+n});end+=n});
+ return {windows,total:end+8000};
+}
+function decode(mode,groups){
+ if(mode==='Count')return alphabet[groups.length-2];
+ if(mode==='Morse')return alphabet[morse.indexOf(groups.map(g=>g.b-g.a>=3000?'-':'.').join(''))];
+ if(groups.length!==(mode==='Words'?2:4))return;
+ let bits='';
+ function bit(span,a,b){return Math.abs(span-a)<=1000?'0':Math.abs(span-b)<=1000?'1':'?'}
+ groups.forEach((g,i)=>{
+  if(i)bits+=bit(g.a-groups[i-1].b,3000,5500);
+  bits+=bit(g.b-g.a,1500,4500);
+ });
+ if(mode==='Words')return words[pairs.indexOf(bits)];
+ if(bits.includes('?'))return;
+ const n=parseInt(bits.slice(0,5),2);
+ if(checked(n)===bits)return alphabet[n];
+}
+let auto=null,manual=[],activePage='notes',lastResult=null;
+const empty=()=>({on:0,until:0,groups:[],reading:'',expires:0});
+function clearSignals(){
+ auto=null;lastResult=null;manual=[empty(),empty()];
+ for(let i=0;i<2;i++){
+  $('manual'+i).classList.remove('active');
+  $('phone'+i).classList.remove('present');
+  show('manual'+i,'Announce');show('signal'+i,'Listening');show('result'+i,'No pattern yet');show('sending'+i,'Quiet');
+  $('result'+i).classList.remove('decoded');
+ }
+ for(const id of ['manual0','manual1','launch','speed','method','symbol','drop'])$(id).disabled=false;
+ preview();
+}
+function rebuild(){
+ const list=$('method').value==='Words'?words:alphabet;
+ $('symbol').replaceChildren(...list.map((v,i)=>new Option(v,i)));
+ $('symbol').selectedIndex=$('method').value==='Count'?1:0;
+ clearSignals();
+}
+function plan(){return schedule($('method').value,Number($('symbol').value))}
+function draw(id,bursts,total,position=null){
+ const track=$(id);track.replaceChildren();
+ for(const g of bursts){
+  const block=document.createElement('span');block.style.left=g.a/total*100+'%';
+  block.style.width=(g.b-g.a)/total*100+'%';track.append(block);
+ }
+ if(position!==null){
+  const head=document.createElement('i');head.style.left=Math.min(99.75,position/total*100)+'%';track.append(head);
+ }
+}
+function preview(){
+ const {windows,total}=plan(),n=windows.length,symbol=$('symbol').selectedOptions[0].text;
+ show('launch','Send '+symbol);
+ show('explain','Phone 1 sends '+symbol+' to phone 2 in '+n+' burst'+(n===1?'':'s')+'. The last eight seconds are quiet.');
+ show('trial',(total/1000).toFixed(1)+' s on a phone');
+ draw('sent',windows,total);draw('seen',[],total)
+}
+$('method').onchange=rebuild;
+$('symbol').onchange=$('drop').onchange=$('speed').onchange=clearSignals;
+$('reset').onclick=()=>{$('method').value='Count';$('speed').value='4';$('drop').checked=false;rebuild()};
+function observe(list,at){
+ const last=list.at(-1);
+ if(!last||at-last.b>=2000)list.push({a:at,b:at});else last.b=at;
+}
+for(let i=0;i<2;i++)$('manual'+i).onclick=()=>{
+ if(auto)return;
+ if(lastResult)clearSignals();
+ const s=manual[i],now=clock();
+ if(s.until>now)s.until=0;
+ else{
+  s.on=now;s.until=now+6000;s.reading='';s.expires=0;
+  observe(s.groups,now);
+ }
+ renderSignals();
+};
+$('launch').onclick=()=>{
+ clearSignals();
+ auto={...plan(),start:clock(),scale:Number($('speed').value),lost:$('drop').checked,mode:$('method').value};
+ for(const id of ['manual0','manual1','launch','method','symbol','drop','speed'])$(id).disabled=true;
+ renderSignals();
+};
+function renderSignals(){
+ if(activePage!=='signals')return;
+ const now=clock();
+ if(auto){
+  const {windows,start,scale,total,lost,mode}=auto;
+  const at=Math.min(total,Math.max(0,now-start)*scale);
+  const on=windows.findIndex(g=>g.a<=at&&at<g.b),groups=[];
+  windows.forEach((g,i)=>{
+    if(g.a>at||(lost&&i===windows.length-1))return;
+    groups.push({a:g.a,b:Math.min(g.b-100,g.a+100*Math.floor((at-g.a)/100))});
+  });
+  const recent=groups.length&&at-groups.at(-1).b<2000;
+  $('phone1').classList.toggle('present',Boolean(recent));
+  show('signal1',recent?'Signal seen':groups.length?'Quiet so far':'Listening');
+  show('sending0',on>=0?'Burst '+(on+1)+' of '+windows.length:'Quiet');
+  show('result1',groups.length+' observed');
+  show('result0','Sending automatically');
+  show('trial',Math.ceil((total-at)/1000)+' s remaining · '+scale+'×');
+  draw('sent',windows,total,at);draw('seen',groups,total,at);
+  if(at===total){
+    const decoded=decode(mode,groups);
+    show('result1',groups.length?(decoded?'Read '+decoded:'Code didn’t fit')+' · '+groups.length+' observed':'No signal detected');
+    $('result1').classList.add('decoded');
+    show('result0','No receipt in Presence');
+    show('signal1','Listening');show('trial','Finished · '+(total/1000).toFixed(1)+' s on a phone');
+    auto=null;lastResult=now+15000;
+    for(const id of ['manual0','manual1','launch','method','symbol','drop','speed'])$(id).disabled=false;
+  }
+  return;
+ }
+ if(lastResult){if(now>=lastResult)clearSignals();return}
+ for(let i=0;i<2;i++){
+  const s=manual[i],j=1-i,sending=now<s.until;
+  if(sending)observe(s.groups,now);
+  const last=s.groups.at(-1),seen=last&&now-last.b<2000;
+  if(last&&now-last.b>=8000){
+   const value=decode($('method').value,s.groups);
+   s.reading=value?'Read '+value:'Code didn’t fit';s.expires=now+15000;s.groups=[];
+  }
+  if(s.reading&&now>=s.expires)s.reading='';
+  $('phone'+j).classList.toggle('present',!!seen);
+  $('manual'+i).classList.toggle('active',sending);
+  show('manual'+i,sending?'Go quiet':'Announce');
+  show('sending'+i,sending?'On · '+Math.ceil((s.until-now)/1000)+' s':'Quiet');
+  show('signal'+j,seen?'Signal seen':s.groups.length?'Quiet so far':'Listening');
+  show('result'+j,s.groups.length?s.groups.length+' observed · '+$('method').value:s.reading||'No pattern yet');
+ }
+}
+rebuild();setInterval(renderSignals,70);
+
+// Independent Web Crypto implementations of the two participants. Nothing
+// crosses a network interface and no Bluetooth capability is requested.
+let people=[],peers=[],entries=[],trialId=0,started=0,verified=false;
+function stopNotes(reason=''){
+ ++trialId;
+ for(const p of peers)p.end();
+ people=[];peers=[];entries=[];started=0;verified=false;
+ $('chat').replaceChildren();$('chat').hidden=true;$('verify').hidden=false;
+ for(const id of ['name0','name1','digits0','digits1','time','state'])show(id,'');
+ for(const id of ['host','guest','room'])$(id).value='';
+ for(const id of ['confirm0','confirm1']){$(id).disabled=false;show(id,'The numbers match')}
+ $('setup').hidden=false;$('meeting').hidden=true;$('meet').disabled=false;show('joinError',reason);
+}
+function active(id){return id===trialId&&activePage==='notes'}
+function validName(text){return text.length>0&&text.length<=24&&/[\p{L}\p{Nd}]/u.test(text)&&!/[\p{Cc}\p{Cf}]/u.test(text)}
+$('meet').onclick=async()=>{
+ const a=Wire.clean($('host').value),b=Wire.clean($('guest').value),code=$('room').value;
+ if(!validName(a)||!validName(b)||a.toLowerCase()===b.toLowerCase()){
+  show('joinError','Choose two different names containing a letter or number.');return;
+ }
+ if(!/^[0-9]{6}$/.test(code)){show('joinError','Enter six digits.');return}
+ if(!globalThis.crypto?.subtle){show('joinError','Open in a browser with Web Crypto support to try Notes.');return}
+ const id=++trialId;$('meet').disabled=true;
+ try{
+  const pair=await Promise.all([Wire.create(code,a,b),Wire.create(code,b,a)]);
+  const check=await Promise.all(pair.map((p,i)=>p.meet(pair[1-i].hello)));
+  if(!active(id)){pair.forEach(p=>p.end());return}
+  if(check[0]!==check[1])throw Error();
+  peers=pair;people=[a,b];started=clock();entries=[0,1].map(()=>({sent:0,confirmed:0,received:0}));
+  for(let i=0;i<2;i++){
+   show('name'+i,people[i]);show('digits'+i,check[i].slice(0,3)+' '+check[i].slice(3));
+  }
+  for(const key of ['host','guest','room'])$(key).value='';
+  $('setup').hidden=true;$('meeting').hidden=false;
+  show('state','Both participants must confirm. End and clear if the numbers differ.');
+  updateNotes();
+ }catch{if(active(id))stopNotes('Couldn’t prepare the keys. Try a current browser.')}
+};
+$('end').onclick=()=>stopNotes('Demo cleared.');
+function make(tag,container,value='',cls='',id=''){
+ const element=document.createElement(tag);
+ if(value)element.textContent=value;if(cls)element.className=cls;if(id)element.id=id;
+ container.append(element);return element;
+}
+function buildChat(){
+ $('verify').hidden=true;$('chat').hidden=false;
+ for(let i=0;i<2;i++){
+  show('name'+i,'');show('digits'+i,'');
+  const card=make('article',$('chat'));
+  make('div',card,i?'Joiner':'Host','eyebrow');
+  make('h2',card,people[i]);
+  for(const direction of ['in','out']){
+   const panel=make('div',card,'','note'+(direction==='out'?' mine':''));
+   make('div',panel,direction==='in'?people[1-i]:'You','eyebrow');
+   const body=make('p',panel,'—','',direction+'Body'+i);
+   body.dir='auto';body.setAttribute('aria-live','polite');
+   make('div',panel,'','tiny',direction+'Meta'+i);
+  }
+  const input=make('input',card,'','','draft'+i);
+  input.placeholder='Write a short note';input.autocomplete='off';input.spellcheck=false;
+  input.setAttribute('aria-label','Note from '+people[i]);input.oninput=()=>{
+   const e=entries[i];
+   e.rejected=input.value.length>160||lengthInBytes(input.value)>160;
+   if(e.rejected)input.value=e.draft||'';
+   else e.draft=input.value;
+   updateNotes();
+  };
+  const alert=make('button',card,'Over 160 bytes. Tap to keep the current draft.','limit','review'+i);
+  alert.hidden=true;alert.onclick=()=>{entries[i].rejected=false;updateNotes();input.focus()};
+  input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&!$('send'+i).disabled)send(i,input.value)};
+  const row=make('div',card,'','row');
+  make('span',row,'','tiny','bytes'+i);
+  const button=make('button',row,'Send','primary','send'+i);button.onclick=()=>send(i,input.value);
+  const box=make('div',card,'','quick','quick'+i);
+  for(const w of words)make('button',box,w).onclick=()=>send(i,w);
+  const check=make('details',card,'','check-panel');
+  make('summary',check,'','','summary'+i);
+  make('div',check,'','tiny','count'+i);
+  make('p',check,'Each note counts. This demo has no radio delay.','tiny');
+  const actions=make('div',check,'','row');
+  make('button',actions,'Send OK','primary','ok'+i).onclick=()=>send(i,'OK');
+  make('button',actions,'Reset','','clear'+i).onclick=()=>{
+    const e=entries[i];e.sent=0;e.received=0;e.confirmed=0;updateNotes()
+  };
+ }
+ show('state','Try a short note or tap a word. The newest note from each person replaces their previous one.');
+ updateNotes();
+}
+for(let i=0;i<2;i++)$('confirm'+i).onclick=async()=>{
+ const id=trialId,button=$('confirm'+i),local=peers[i],other=peers[1-i];button.disabled=true;
+ try{
+  const proof=await local.approve();await other.checkApproval(proof);
+  if(!active(id))return;
+  show('confirm'+i,'Confirmed');
+  if(peers.every(p=>p.confirmed&&p.partnerConfirmed)){verified=true;buildChat()}
+  else show('state','Waiting for the other person to confirm.');
+ }catch{if(active(id))stopNotes('Verification failed. Try again.')}
+};
+const lengthInBytes=text=>Wire.bytes(text).length;
+function lifetime(text){return Math.max(15000,Math.min(45000,2000+Math.max(Wire.clean(text).split(' ').length*300,Array.from(text).length*75)))}
+function allowed(text){
+ return text.trim()&&lengthInBytes(text)<=160&&!/[\u0000-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]/u.test(text)
+   &&clock()-started+lifetime(text)<=300000;
+}
+async function send(i,text){
+ if(!verified||!allowed(text)||entries[i].busy||entries[i].rejected)return;
+ const j=1-i,id=trialId,local=peers[i],remote=peers[j];
+ entries[i].busy=true;updateNotes();
+ try{
+  const frame=await local.send(text),seen=await remote.receive(frame);
+  const ack=await local.receipt(seen.receipt);
+  if(!active(id))return;
+  entries[i].sent++;if(ack)entries[i].confirmed++;entries[j].received++;
+  const until=clock()+lifetime(text);
+  entries[i].out={text,until,detail:ack?'Received by phone':'Receipt missing'};
+  entries[j].in={text:seen.text,until,detail:'Received'};
+  $('draft'+i).value='';entries[i].draft='';entries[i].busy=false;updateNotes();
+ }catch{if(active(id))stopNotes('The note failed verification. Demo cleared.')}
+}
+function updateNotes(){
+ if(!peers.length)return;
+ const now=clock(),left=(verified?300000:90000)-(now-started);
+ if(left<=0){stopNotes('Time expired. Demo cleared.');return}
+ const t=Math.ceil(left/1000);
+ show('time',(verified?'Session':'Verification')+' · '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0'));
+ if(!verified)return;
+ for(let i=0;i<2;i++){
+  const e=entries[i],input=$('draft'+i);
+  for(const dir of ['in','out']){
+   if(e[dir]&&now>=e[dir].until)delete e[dir];
+   const current=e[dir];
+   show(dir+'Body'+i,current?current.text:'—');
+   show(dir+'Meta'+i,current?current.detail+' · '+Math.ceil((current.until-now)/1000)+' s left':'No current note');
+  }
+  show('bytes'+i,lengthInBytes(input.value)+' / 160 bytes');
+  input.disabled=!!e.busy;
+  show('summary'+i,'Delivery check · '+e.confirmed+'/'+e.sent+' confirmed');
+  show('count'+i,e.received+' received here');
+  $('ok'+i).disabled=e.busy||e.rejected||!!input.value||left<15000;
+  $('clear'+i).disabled=!!e.busy;
+  $('review'+i).hidden=!e.rejected;
+  $('send'+i).disabled=e.busy||e.rejected||!allowed(input.value);
+  for(const b of $('quick'+i).children)b.disabled=e.busy||e.rejected||!!input.value||left<15000;
+ }
+}
+setInterval(updateNotes,200);
+for(const button of document.querySelectorAll('nav button'))button.onclick=()=>{
+ if(activePage===button.dataset.page)return;
+ activePage=button.dataset.page;stopNotes();clearSignals();
+ for(const b of document.querySelectorAll('nav button')){
+  const selected=b===button;b.setAttribute('aria-pressed',selected);$(b.dataset.page).hidden=!selected;
+ }
+};
+function leave(){stopNotes('Demo cleared when you left.');clearSignals()}
+window.addEventListener('pagehide',leave);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)leave()});
+</script>
+</body></html>

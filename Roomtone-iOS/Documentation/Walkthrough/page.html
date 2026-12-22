@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<title>Roomtone for iPhone · Offline trial</title>
+<link rel="icon" href="data:,">
+<style>/*STYLES*/</style>
+<noscript><style>main #install[hidden]{display:block!important}main #signals,main #notes,nav{display:none!important}</style></noscript></head>
+<body>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute"><symbol id="waves" viewBox="0 0 100 80">
+<g stroke="currentColor" stroke-width="6.5" fill="none" stroke-linecap="round"><path d="M20 13a31 31 0 0 0 0 54M80 13a31 31 0 0 1 0 54M27 25a17 17 0 0 0 0 30M73 25a17 17 0 0 1 0 30"/></g>
+<circle cx="36" cy="40" r="6.5" fill="currentColor"/><circle cx="64" cy="40" r="6.5" fill="currentColor"/></symbol></svg>
+<header><div class="brand"><svg aria-hidden="true"><use href="#waves"/></svg>Roomtone <span>for iPhone</span></div><div class="badge">Local demo</div></header>
+<nav aria-label="Walkthrough">
+<button data-page="notes" aria-pressed="true">Notes</button><button data-page="signals" aria-pressed="false">Presence</button><button data-page="install" aria-pressed="false">Setup guide</button>
+</nav>
+<main>
+<section id="signals" hidden>
+<div class="lead">
+ <div><h1>Now you see me.</h1>
+ <p>Tap <strong>Announce</strong> on either phone. Go quiet and watch the other phone wait two seconds before it stops showing the signal.</p></div>
+ <div class="micro"><span class="dot"></span>Simulation on this page<span>· No Bluetooth or audio</span></div>
+</div>
+<div class="pair" id="radios">
+ <article class="radio" id="phone0">
+ <div class="top"><strong>Phone 1</strong><span id="sending0">Quiet</span></div>
+ <div class="reading"><svg aria-hidden="true"><use href="#waves"/></svg><div><div class="eyebrow">From phone 2</div><h2 id="signal0" aria-live="polite">Listening</h2></div></div>
+ <div class="readout" id="result0">No pattern yet</div>
+ <button class="manual primary" id="manual0">Announce</button>
+ </article>
+ <article class="radio" id="phone1">
+ <div class="top"><strong>Phone 2</strong><span id="sending1">Quiet</span></div>
+ <div class="reading"><svg aria-hidden="true"><use href="#waves"/></svg><div><div class="eyebrow">From phone 1</div><h2 id="signal1" aria-live="polite">Listening</h2></div></div>
+ <div class="readout" id="result1">No pattern yet</div>
+ <button class="manual primary" id="manual1">Announce</button>
+ </article>
+</div>
+<div class="lab">
+ <div class="row"><h2>Send a pattern</h2><button class="text" id="reset">Reset</button></div>
+ <p id="explain">Each appearance is a burst. Phone 1 sends B to phone 2 in three bursts.</p>
+ <div class="settings">
+  <label>Code<select id="method"><option>Count</option><option>Words</option><option>Morse</option><option>Checked</option></select></label>
+  <label>Send<select id="symbol" aria-label="Letter or word"></select></label>
+  <label>Playback<select id="speed"><option value="4">4×</option><option value="1">Real time</option><option value="12">12×</option></select></label>
+  <button class="primary" id="launch">Send B</button>
+ </div>
+ <div class="timelines">
+  <div><span>Sent</span><div class="track" id="sent"></div></div>
+  <div><span>Seen</span><div class="track" id="seen"></div></div>
+ </div>
+ <div class="row endrow"><label class="check"><input type="checkbox" id="drop">Miss the last burst</label><output id="trial"></output></div>
+</div>
+<details class="explain"><summary>What could go wrong?</summary><p>Try B with a missing burst. The other phone counts two and reads A. The Checked code uses four bursts and tests the timing of both signals and gaps. It can reject some damaged patterns. Many missed reports can still give a wrong result.</p><p>In this demonstration a visible burst gives a report every 100 milliseconds. The phone app relies on actual iOS callbacks. Walls, bodies, foreground activity and the radio scheduler can all change what arrives. Waiting longer helps only if a signal sometimes reaches the listener.</p></details>
+</section>
+<section id="notes">
+<div class="lead"><div><h1>A note that fades.</h1><p>Try sending a tiny encrypted note between two simulated phones. You choose both names. No Bluetooth or network is used here.</p></div><div class="micro"><span class="dot"></span>Local simulation<span>· Use test text only</span></div></div>
+<div class="lab" id="setup">
+ <div class="form">
+  <label>Host name<input type="text" id="host" autocomplete="off" spellcheck="false" placeholder="Your name" maxlength="24"></label>
+  <label>Joiner name<input type="text" id="guest" autocomplete="off" spellcheck="false" placeholder="Their name" maxlength="24"></label>
+  <label>Room code<input id="room" inputmode="numeric" type="password" maxlength="6" autocomplete="off" placeholder="Six digits"></label>
+ </div>
+ <div class="row endrow"><span id="joinError" role="status">On real phones, reverse the names and use the same six digits.</span><button id="meet" class="primary">Start simulation</button></div>
+</div>
+<div id="meeting" hidden>
+ <div class="row"><strong id="time"></strong><button class="text" id="end">End and clear</button></div>
+ <div id="verify">
+ <p>Compare this new number. Confirm on both sides only if all six digits match.</p>
+ <div class="pair">
+ <article><span class="eyebrow">Host</span><h2 id="name0"></h2><div class="digits" id="digits0"></div><button class="primary" id="confirm0">The numbers match</button></article>
+ <article><span class="eyebrow">Joiner</span><h2 id="name1"></h2><div class="digits" id="digits1"></div><button class="primary" id="confirm1">The numbers match</button></article>
+ </div></div>
+ <div id="chat" class="pair" hidden></div>
+ <p id="state" role="status"></p>
+</div>
+<details class="explain"><summary>How small is a note?</summary><p>“OK” takes two UTF-8 bytes. Encryption and the delivery header bring it to 23 bytes. A phone that accepts at least 23 bytes per Bluetooth value can send that in one write. On the smallest supported link the app uses two writes totalling 27 bytes. Radio overhead, setup, retries and the receipt are additional.</p></details>
+<details class="explain"><summary>What does the confirmation mean?</summary><p>The second number is derived from both phones’ temporary keys. Comparing it with the other person helps check who joined. The initial six-digit room code is only a discovery filter.</p><p>Each note can contain up to 160 UTF-8 bytes. Each phone shows its latest outgoing and incoming notes for 15–45 seconds, or until replaced or cleared. A delivery receipt confirms processing by the other app. Someone could still photograph the screen or keep a copy.</p></details>
+</section>
+<section id="install" hidden>
+<div class="lead"><div><h1>From demo to iPhone.</h1><p>Use the native app for a Bluetooth trial. Only the setup and installation steps need a Mac and Apple signing.</p></div><div class="micro"><span class="dot"></span>iPhone · iOS 16+<span>· Android companion · 12+</span></div></div>
+<div class="lab steps">
+ <div><span>01</span><div><h2>Install from the project</h2><p>On a Mac, unzip the project and open <strong>Roomtone.xcodeproj</strong> in Xcode. Select the Roomtone app target and open <strong>Signing &amp; Capabilities</strong>. Choose a team, leave automatic signing on and give the app a unique bundle identifier.</p><p>Connect your iPhone, trust the Mac, enable Developer Mode if asked, choose that device and press Run. Use Xcode with support for the phone’s iOS version. Repeat for the second iPhone. The project is unsigned and has no App Store or TestFlight listing.</p></div></div>
+ <div><span>02</span><div><h2>Choose the other phone</h2><p>Both iPhones run Roomtone. For an Android partner, use <strong>Roomtone Presence</strong> in standard mode for signals, or <strong>Roomtone Join</strong> for notes. The earlier Android Roomtone Note uses a different transport.</p></div></div>
+ <div><span>03</span><div><h2>Meet a metre apart</h2><p>Allow Bluetooth on each phone. You can turn off Wi-Fi and cellular service. In airplane mode, turn Bluetooth back on where allowed. Enter two different names in reverse order with the same fresh six digits. Keep both screens awake and unlocked.</p></div></div>
+ <div><span>04</span><div><h2>Try both directions</h2><p>In <strong>Presence</strong> both tap Start listening. One taps Announce, then Go quiet. Swap roles. For a word, select Words on both and send Here. For a note, one iPhone chooses Host and the other phone joins. Compare the second number in person before confirming.</p></div></div>
+ <div><span>05</span><div><h2>Measure what gets through</h2><p>In Notes, expand Delivery check. Reset on both phones. Tap Send OK five times, waiting for each receipt. Compare the number confirmed with the other phone’s received count. Reverse directions. Try 1, 10 and 30 metres, then 50 or 100 metres outdoors where safe. A separate Range test in Presence counts ten timed bursts. No distance has been verified on physical phones.</p></div></div>
+</div>
+<details class="explain"><summary>Trouble connecting?</summary><p>Keep the app open and check Bluetooth permission in Settings. Swap the names, check the fresh code and choose the same mode on both devices. End and restart on both if a number differs, a device goes to sleep or a room closes. An iPhone can host or join. Roomtone Join on Android only joins.</p></details>
+</section>
+<noscript>This viewer has disabled scripts. Open the downloaded page in a current browser to use the simulation. The setup guide still applies.</noscript>
+</main>
+<footer><span>Roomtone · iPhone experiment</span><span>Foreground only · Five-minute sessions</span></footer>
+<script>/*WIRE*/</script>
+<script>/*SCRIPT*/</script>
+</body></html>

@@ -1,0 +1,5 @@
+Mode,items,minimum_s,mean_s,maximum_s,lost_final_wrong,lost_final_rejected,lost_final_no_detection
+Count,26,14.0,70.25,126.5,25,1,0
+Morse,26,9.5,23.58,32.0,24,0,2
+Checked,26,23.9,32.48,40.3,0,26,0
+Words,4,14.7,18.80,20.7,0,4,0

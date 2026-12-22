@@ -1,0 +1,127 @@
+<details><summary>Use two Android phones</summary>
+<p>Install Roomtone Presence 0.4 on both phones. Use Android 12 or later with Bluetooth Low Energy advertising and scanning. Turn on Bluetooth and leave Wi-Fi and mobile data off. Airplane mode is fine if Bluetooth can be turned back on where you are.</p>
+<p>Tap <b>Check phone</b> to see reported capabilities without starting a broadcast. Enter your own temporary name first and your partner’s second. Reverse them on the other phone. Choose a fresh six-digit code together. Use standard mode first. Both tap <b>Start listening</b> and allow Nearby devices.</p>
+<p>Tap <b>Announce</b> on one phone. The other should show <b>Signal seen</b>. Tap <b>Go quiet</b> and allow two seconds for the last sighting to expire. Swap roles. For a message, both choose the same code before sending. Use <b>Words</b> for a two-burst signal or <b>Checked</b> for a letter.</p>
+<p>Going quiet stops the app’s marker. Other Bluetooth traffic may continue. Nearby observers can copy its timing or repeat the marker. Use harmless test signals and a consenting partner.</p>
+<div class="figure">{{presence_frames}}</div>
+</details>
+</section>
+<section id="notes" hidden>
+<h1>A note in one announcement</h1>
+<p class="lead">Try two phones on this page. They exchange temporary keys and encrypted messages. This local simulation skips the physical radio.</p>
+<div class="card" id="join">
+<h2>Choose both names</h2>
+<p class="helper">Enter the short names you want on the two screens. Choose six digits just for this demonstration.</p>
+<div class="form helper">
+<label>Phone 1<input type="text" autocomplete="off" id="aName" placeholder="First name" maxlength="24" spellcheck="false"></label>
+<label>Phone 2<input type="text" autocomplete="off" id="bName" placeholder="Other name" maxlength="24" spellcheck="false"></label>
+<label class="full">Shared room code<input id="room" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="Six digits"></label>
+<button class="primary full" id="meet">Simulate meeting</button>
+</div><p class="helper field-error" id="joinError" role="status"></p>
+</div>
+<div class="card" id="approve" hidden>
+<h2>Check both numbers</h2><p class="helper">Each side computed a number from the two temporary keys. In person, compare the screens before confirming.</p>
+<div class="channels compare-card">
+<div class="device"><div id="leftName" class="tag"></div><div id="leftCode" class="check-read"></div></div>
+<div class="device"><div id="rightName" class="tag"></div><div id="rightCode" class="check-read"></div></div>
+</div>
+<div class="actions"><button id="accept" class="primary">Numbers match</button><button id="reject">End</button></div>
+</div>
+<div id="desk" hidden>
+<div class="row"><h2>Two simulated phones</h2><button id="stop">End</button></div>
+<div class="note-grid helper" id="noteGrid"></div>
+<label class="dropBox"><input type="checkbox" id="skipAck" autocomplete="off">Drop the next stand-alone receipt</label>
+<p id="network" role="status"></p><p class="helper" id="deadline"></p>
+</div>
+<div class="callout"><b>Only the latest note in each direction stays on screen.</b> Notes expire after a short reading interval. Switching tabs, hiding the page or ending the session clears the demo. Use harmless test text. Browsers, keyboards and observers may keep their own copies.</div>
+<details><summary>Use Roomtone Note on two phones</summary>
+<p>Use the same Roomtone Note 0.3 build on both Android 12+ devices. Both phones need extended BLE advertising with at least 217 bytes of advertising capacity, plus scanning. Tap <b>Check phone</b> before entering anything. Set the same radio option. Leave <b>LE Coded</b> off at first. The app checks local capabilities and requests Nearby devices permission.</p>
+<p>Use different names and the same new room code, with the name order reversed. Both tap <b>Meet nearby</b>. Compare the six new digits shown on the two phones in person. Both confirm only when the numbers are identical. End and start again if they differ or you cannot verify the other screen.</p>
+<p>Up to 160 bytes of UTF-8 text fit in one announcement. The app repeats it for up to nine seconds while waiting for a receipt. A receipt indicates that the partner app processed the note. It cannot tell you that a person read it. A missing receipt leaves delivery unknown.</p>
+<p>A meeting expires after 90 seconds and the whole trial lasts at most five minutes. Keep the apps open. There is no pairing, internet request, account, message database or notification history. The phones use local timers without synchronizing their clocks.</p>
+<div class="figure">{{note_frames}}</div>
+</details>
+<details><summary>How the note demo differs from a field test</summary>
+<p>The web demo creates two local participants. It uses Web Crypto to generate both sets of keys, compare digits, and exchange the same encrypted note and receipt formats as the Android Java implementation. It delivers messages directly in memory. No packets leave this browser. A single button represents both people confirming, and the checkbox suppresses a return receipt.</p>
+<p>The Android app uses a separate Bluetooth radio on each real phone. Delays, power management, interrupted scans and walls can all affect delivery. The prototype has had no independent security review. Nearby listeners can observe timing, identifiers and packet lengths. Never rely on it for confidential, emergency or safety-critical messages.</p>
+</details>
+</section>
+<section id="range" hidden>
+<h1>How far can you reach?</h1>
+<p class="lead">Test discovery and timing separately. A phone can detect a signal at a distance where it can no longer read a pattern reliably.</p>
+<div class="card">
+<h2>Run a 50-second trial</h2>
+<ol class="quicksteps">
+<li>Start together about a metre apart. Tap <b>Check phone</b> on each device to compare their capabilities. Use <b>Roomtone Presence</b> on both phones. Set up the same code and swap names. Start listening, then open <b>Range</b> on both.</li>
+<li>Reset the receiving phone. Tap <b>Send 10 bursts</b> on the other. Keep both apps open until the sender finishes.</li>
+<li>Compare the receiver’s <b>bursts</b> and <b>readable</b> counts. Reset the other receiver and reverse direction. Try a clear 10, 30, 50 or 100 m line of sight, then a wall or hallway. Only use locations where it is safe and permitted.</li>
+<li>If both support it, start a new session with <b>LE Coded</b> on both. Repeat in the same positions. Try more than one run at each distance.</li>
+</ol>
+<p>Use a separate screen for this worksheet or enter the counts after the trial. Switching away from either Android app ends its session.</p>
+</div>
+<div class="card bench">
+<div class="row"><h2>One round</h2><button class="clear" id="resetTest">Clear</button></div>
+<div class="numbers group">
+<label>Test position<select id="position"><option>1 m</option><option>10 m</option><option>30 m</option><option>50 m</option><option>100 m</option><option>One wall</option><option>Hallway</option><option>Other</option></select></label>
+<label>Radio mode<select id="radio"><option>Standard</option><option>LE Coded</option></select></label>
+</div>
+<div class="directions" id="directions"></div>
+<p id="interpret" role="status"></p>
+<p>Each bar represents one of ten expected bursts. Green shows readable bursts and amber shows detections with too little timing information. Grouping is by count. No event order is recorded.</p>
+</div>
+<details><summary>What counts as readable?</summary>
+<p>A single scan report is enough to detect a burst. A short range-test burst is classed as readable when its first and last reports span 0.5 to 2.5 seconds. A phone might see ten bursts and still have only eight suitable duration measurements. This score cannot certify message delivery.</p>
+<p>Two seconds without a detection separates bursts. Long gaps in scanning can split a burst or hide it. More than ten apparent bursts means this run is ambiguous. Reset and try again. Move the phones closer if the one-metre control fails.</p>
+<div class="figure">{{range_frames}}</div>
+</details>
+<details><summary>Will waiting longer get me to 100 m?</summary>
+<p>Repeating a signal gives the receiver more opportunities to catch it when the link works intermittently. Extra waiting cannot carry a signal through an obstacle if the radio cannot receive it at all. Bluetooth radio waves travel 100 m in roughly a third of a microsecond. Most of the wait in these experiments comes from scanning, scheduling and the chosen timing code.</p>
+<p>Thirty metres may be practical under favorable conditions. A hundred metres is an outdoor test target with a clear path and capable hardware. Phone antennas, pockets, people, interference and building materials matter. Neither app estimates distance or proves that a phone is in the same room.</p>
+<p>One published <a href="https://arxiv.org/abs/1711.00257">Bluetooth 5 test</a> reached about 120 m outdoors with a clear path. The researchers used Nordic nRF52840 development boards. Those results do not predict the range of your phones.</p>
+</details>
+</section>
+<section id="evidence" hidden>
+<h1>What the tests show</h1>
+<p class="lead">These tests use simulated reports and Android framework callbacks. No physical phone range, battery life or delivery rate has been measured.</p>
+<div class="card">
+<h2>Lose the last burst</h2>
+<p>Send every letter once, or each preset word once. Remove the entire final burst each time. A wrong reading is another valid letter that the receiver could accept without noticing.</p>
+<div class="table-wrap">
+<table><thead><tr><th>Code</th><th>Sent</th><th>Wrong</th><th>Rejected</th><th>Unseen</th></tr></thead><tbody id="faultTable">{{fault_table}}</tbody></table>
+</div>
+<p>Checked rejected all 468 isolated test cases with one missing, extra or merged burst, or one altered interval. Changing two interval lengths together yielded a different valid letter in 198 of 546 cases. The checks catch some errors. They cannot establish who sent a signal.</p>
+</div>
+<div class="card">
+<h2>Change how often the phone listens</h2>
+<p>Suppose there is one opportunity to detect the sender per interval. Try each possible starting offset in steps of 0.1 seconds. Test every letter and each of the four words. No other loss is added.</p>
+<label class="tag kicker" for="samplePeriod">Listening interval</label>
+<select id="samplePeriod"><option value="100">0.1 second</option><option value="500">0.5 second</option><option value="1000">1 second</option><option selected value="1500">1.5 seconds</option><option value="2000">2 seconds</option><option value="3000">3 seconds</option><option value="5000">5 seconds</option></select>
+<div class="key"><span><i></i>Correct</span><span><i class="err"></i>Wrong or split</span><span><i class="miss"></i>Rejected or unseen</span></div>
+<div id="sampleBars" aria-live="polite"></div>
+<p class="callout" id="receiptCases"></p>
+<p>For Note, the two phones have already compared numbers. Their first checks vary independently. A sealed note repeats for up to nine seconds. A receipt repeats for up to 3.3 seconds and can be sent again after a duplicate. These are deliberately regular schedules. Real reports can arrive in clusters or disappear.</p>
+</div>
+<div class="card">
+<h2>What if the reply gets lost?</h2>
+<p>In a separate stress test, both simulated phones sent messages through random interruptions. Of <b>7,449</b> notes sent, <b>5,705</b> reached the partner app and <b>4,096</b> were confirmed. None was marked delivered without reaching the other app. Duplicate packets never extended the timer or brought an expired note back.</p>
+<p>These counts describe 200 artificial sessions. The test dropped 70% of eligible transmission attempts and added blackouts, delay and duplicates. It disabled one direction throughout every tenth session. The results show why a missing receipt leaves delivery uncertain. They predict no real-world success percentage.</p>
+</div>
+<div class="case">
+<h2>What travelled?</h2>
+<p><b>Presence</b> emits one non-connectable BLE service identifier per direction. A burst repeats the same identifier. Only the timing changes. The receiver separates bursts after two seconds of silence and ends a message after eight. It keeps one result for up to 15 seconds. The room code helps filter broadcasts but does not provide secrecy or proof of identity.</p>
+<p><b>Note</b> adds an encrypted payload to non-connectable extended advertisements. The apps exchange ephemeral P-256 keys, derive direction-specific keys with HKDF-SHA-256, compare digits in person and protect notes with AES-GCM. An app frame includes five header bytes, a 16-byte authentication tag and up to 160 text bytes. Two Bluetooth data fields add 36 bytes before lower-level radio overhead.</p>
+<p>The Android apps target API 35 and require Android 12 or later. The 32 Android framework tests used simulated radios on Android 12 and 15. LE Coded success was simulated on Android 15. A separate Java and Web Crypto test exchanged real encrypted frames. The apps are locally test-signed prototypes. No independent security audit or physical hardware trial has taken place.</p>
+</div>
+<details open><summary>Sources and similar work</summary>
+<ul class="source-list">
+<li><a href="https://doi.org/10.1109/ACCESS.2021.3129251">Tsai and Chen, 2021, IEEE Access</a> tested message dissemination on Android smartphones with legacy BLE advertising. Their work is a direct precedent for exchanging information without setting up a connection. They used advertising data. Presence keeps the identifier fixed and varies time.</li>
+<li><a href="https://doi.org/10.3390/electronics10222735">García Ortiz, Silvestre-Blanes and Sempere-Paya, 2021</a> evaluated connectionless LE Coded broadcasts with nRF52840-DK boards and supplementary antennas. Their apparatus differed from ordinary phones.</li>
+<li><a href="https://covid19-static.cdn-apple.com/applications/covid19/current/static/contact-tracing/pdf/ExposureNotification-BluetoothSpecificationv1.2.pdf">Apple and Google, Exposure Notification v1.2</a> used non-connectable BLE broadcasts and timestamped observations. That system could tolerate much longer discovery windows than a code made of short pulses.</li>
+<li><a href="https://github.com/google/eddystone">Google Eddystone</a> described several BLE beacon formats. Broadcast identifiers can indicate presence. They do not automatically provide two-way acknowledgement.</li>
+<li><a href="https://arxiv.org/abs/2006.06822">Leith and Farrell, 2020</a> measured phone-to-phone Bluetooth reception. In one indoor test the signal grew stronger from 2 to 2.5 m. Orientation, bodies and reflections complicate distance inference. <a href="https://www.bluetooth.com/learn-about-bluetooth/key-attributes/range/">Bluetooth SIG’s range guide</a> explains radio and environmental factors.</li>
+<li>Android’s <a href="https://developer.android.com/reference/android/bluetooth/le/BluetoothLeAdvertiser">advertiser</a>, <a href="https://developer.android.com/reference/android/bluetooth/le/BluetoothLeScanner">scanner</a> and <a href="https://developer.android.com/reference/android/bluetooth/le/ScanSettings.Builder">scan settings</a> expose the foreground controls used here. Apple’s <a href="https://developer.apple.com/library/archive/documentation/NetworkingInternetWeb/Conceptual/CoreBluetooth_concepts/CoreBluetoothBackgroundProcessingForIOSApps/PerformingTasksWhileYourAppIsInTheBackground.html">Core Bluetooth background guidance</a> describes how repeated discoveries can be combined, which would disrupt timing.</li>
+</ul>
+<p>The experiments work offline. Opening a source link uses the internet.</p>
+</details>
+</section>
+<footer>Roomtone · Two-person Bluetooth experiments · No phone pairing, mobile service, Wi-Fi or audio required. Leave Bluetooth on for the native apps.</footer>
