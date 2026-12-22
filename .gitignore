@@ -20,7 +20,6 @@ DerivedData/
 xcuserdata/
 *.xcuserstate
 *.class
-*.apk.idsig
 .gradle/
 node_modules/
 __pycache__/
@@ -28,8 +27,3 @@ __pycache__/
 .DS_Store
 scratch/
 nearby-*.png
-
-# Only the designated test packages belong here.
-*.apk
-!/downloads/*.apk
-!/archive/experiments/downloads/*.apk

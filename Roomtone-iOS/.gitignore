@@ -3,7 +3,6 @@
 DerivedData/
 xcuserdata/
 *.xcuserstate
-Companion/out/
 *.p12
 *.mobileprovision
 .DS_Store

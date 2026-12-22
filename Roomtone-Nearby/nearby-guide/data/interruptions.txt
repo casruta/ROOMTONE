@@ -1,1 +1,0 @@
-200 simulated exchanges, 7449 notes sent, 5705 seen, 4096 confirmed. No false receipt, redisplay or extended timer.
