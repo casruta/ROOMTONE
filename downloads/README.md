@@ -1,5 +1,7 @@
 # Android test builds
 
+**These packages need rebuilding.** Join 0.2 and Note 0.4 predate the key-commitment change. Someone relaying between the phones could make their six digits match. They cannot connect to the current versions. Build the current versions with `Roomtone-iOS/Companion/build.sh` and `Roomtone-Nearby/roomtone-note/build.sh`, then replace the files and checksums here. Presence is unaffected.
+
 Use these test-signed APKs only on your own Android 12+ devices. They require Bluetooth, and the apps must stay open. Installation from a local file may be restricted on managed devices.
 
 | Package | Partner | Source |

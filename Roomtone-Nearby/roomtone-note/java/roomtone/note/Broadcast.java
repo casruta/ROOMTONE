@@ -108,7 +108,7 @@ final class Broadcast {
             }
         };
         // Radio-level fallback timeout in 10 ms units if the app is interrupted.
-        int limit=Protocol.isIntroduction(active[0])?9500:active[0]==Protocol.NOTE?1100:450;
+        int limit=Protocol.isSetup(active[0])?9500:active[0]==Protocol.NOTE?1100:450;
         try{advertiser.startAdvertisingSet(settings,data,null,null,null,limit,0,current);}
         catch(RuntimeException e){fail("This phone could not start extended advertising.");}
     }

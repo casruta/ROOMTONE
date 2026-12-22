@@ -9,9 +9,9 @@ A foreground Bluetooth messenger for two nearby people. Notes opens first. Each 
 | Trial | First iPhone | Second iPhone | Android 12+ as second phone |
 | --- | --- | --- | --- |
 | Notice each other, exchange timing patterns, measure reception | Roomtone → Presence | Roomtone → Presence | Roomtone Presence 0.4, with LE Coded off |
-| Exchange short encrypted text | Roomtone → Notes → Host | Roomtone → Notes → Join | Roomtone Join 0.2 |
+| Exchange short encrypted text | Roomtone → Notes → Host | Roomtone → Notes → Join | Roomtone Join 0.3 |
 
-Use version 0.2 on both phones. Earlier builds cannot join a room with the new timers. Both iPhones use the same project. The separate Android Roomtone Note app uses extended advertisements and cannot join the iPhone notes room. The optional Android companion is included as source under `Companion`. Its APK is a separate test download.
+Use version 0.3 on both phones. Earlier builds cannot join because the key check changed. Both iPhones use the same project. The separate Android Roomtone Note app uses extended advertisements and cannot join the iPhone notes room. The optional Android companion is included as source under `Companion`. Its APK is a separate test download.
 
 **Try it on one screen first.** Open [the offline walkthrough](Documentation/Roomtone-iPhone.html) in a current browser. It simulates both participants on one page. It uses no Bluetooth. If a file viewer disables scripts, the installation guide remains readable. A browser with Web Crypto is required for the simulated notes.
 

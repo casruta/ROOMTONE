@@ -15,7 +15,11 @@ for(const [browser,android] of [[15,15],[15,35],[35,15],[35,35]]){
   const send=buf=>child.stdin.write(Buffer.from(buf).toString('base64')+'\n');
   try{
    const js=await Wire.create('029573','Arun','Sana',browser);
-   const peer=await packet();send(js.hello);
+   const promise=await packet();assert.equal(promise.length,33);assert.throws(()=>js.reveal());
+   assert(js.hold(promise)&&!js.hold(promise));send(js.commitment);
+   const peer=await packet();send(js.reveal());
+   const other=await Wire.create('029573','Sana','Arun',android);
+   assert(other.hold(js.commitment));await assert.rejects(js.meet(other.reveal()),/changed/);
    const digits=await js.meet(peer);assert.equal(await next(),digits);
    assert.equal(js.seconds,Math.min(browser,android));assert.equal(js.seconds,Number(await next()));
    child.stdin.write('match\n');

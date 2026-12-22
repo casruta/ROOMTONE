@@ -54,9 +54,12 @@ final class InterruptionTests: XCTestCase {
             let left = NoteSession(try Identity("Left","Right",code:code,for:.notes),now:0)
             let right = NoteSession(try Identity("Right","Left",code:code,for:.notes),now:0)
             let participants = [Participant(left), Participant(right)]
-            let first = try XCTUnwrap(left.nextPacket(at:0))
-            left.receive(try XCTUnwrap(right.nextPacket(at:0)),at:1)
-            right.receive(first,at:1)
+            // Two rounds: commitments, then the keys they fixed.
+            for t in 0...1 {
+                let first = try XCTUnwrap(left.nextPacket(at:t))
+                left.receive(try XCTUnwrap(right.nextPacket(at:t)),at:t)
+                right.receive(first,at:t)
+            }
             XCTAssertEqual(left.digits,right.digits)
             XCTAssertTrue(try left.confirm(at:10))
             right.receive(try XCTUnwrap(left.nextPacket(at:11)),at:12)

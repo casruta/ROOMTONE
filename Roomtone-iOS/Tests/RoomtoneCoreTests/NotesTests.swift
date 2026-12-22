@@ -9,11 +9,23 @@ final class NotesTests: XCTestCase {
         return (a,b)
     }
 
+    /// Both phones commit, then show their keys. Returns the two introductions.
+    func reveal(_ a: NoteSession, _ b: NoteSession, at now: Int) throws -> (Data, Data) {
+        let one = try XCTUnwrap(a.nextPacket(at: now)), two = try XCTUnwrap(b.nextPacket(at: now))
+        XCTAssertEqual([one.count, two.count], [33, 33])
+        XCTAssertEqual([one.first, two.first], [NoteKeys.commitment, NoteKeys.commitment])
+        a.receive(two, at: now)
+        b.receive(one, at: now)
+        XCTAssertNil(a.digits)
+        XCTAssertNil(b.digits)
+        return (try XCTUnwrap(a.nextPacket(at: now)), try XCTUnwrap(b.nextPacket(at: now)))
+    }
+
     func match(_ code: String = "029573", timer: MessageTimer = .fifteen) throws -> (NoteSession, NoteSession) {
         let (a,b) = try pair(code,timer:timer)
         XCTAssertFalse(try a.confirm(at: 0))
         XCTAssertFalse(try b.send("Not yet", at: 1))
-        let x = try XCTUnwrap(a.nextPacket(at: 2)), y = try XCTUnwrap(b.nextPacket(at: 2))
+        let (x,y) = try reveal(a, b, at: 2)
         XCTAssertEqual(x.count, 92)
         XCTAssertNotEqual(x,y)
         a.receive(x, at: 3)
@@ -231,7 +243,7 @@ final class NotesTests: XCTestCase {
 
     func testTimerIsBoundToApproval() throws {
         let (a,b) = try pair(timer:.thirtyFive)
-        let x = try XCTUnwrap(a.nextPacket(at: 0)), y = try XCTUnwrap(b.nextPacket(at: 0))
+        let (x,y) = try reveal(a, b, at: 0)
         var altered = x
         altered[0] = 22
         XCTAssertFalse(b.receive(altered, at: 1))
@@ -240,14 +252,67 @@ final class NotesTests: XCTestCase {
         XCTAssertFalse(a.receive(altered, at: 2)) // our own key with a changed timer
         XCTAssertNil(a.digits)
         XCTAssertFalse(b.receive(altered, at: 3))
+        XCTAssertNil(b.digits) // the commitment covers the timer
+        b.receive(x, at: 3)
         XCTAssertFalse(a.receive(y, at: 4))
+        XCTAssertEqual(a.digits, b.digits)
         XCTAssertTrue(try a.confirm(at: 5))
         XCTAssertTrue(try b.confirm(at: 5))
+        XCTAssertEqual(b.timer, .thirtyFive)
         var proof = try XCTUnwrap(a.nextPacket(at: 6))
         proof[0] = 15
         XCTAssertFalse(b.receive(proof, at: 7))
+        XCTAssertFalse(b.partnerConfirmed || b.ready) // approval with a changed timer
         XCTAssertFalse(a.receive(try XCTUnwrap(b.nextPacket(at: 8)), at: 9))
-        XCTAssertFalse(a.ready || b.ready)
+        XCTAssertTrue(a.ready) // B's own approval was genuine
+        XCTAssertFalse(b.ready)
+        proof[0] = 35
+        b.receive(proof, at: 10)
+        XCTAssertTrue(b.ready)
+    }
+
+    func testKeyStaysHiddenUntilTheOtherKeyIsFixed() throws {
+        let (a,b) = try pair()
+        for now in stride(from: 0, to: 20_000, by: 1_400) {
+            XCTAssertEqual(try XCTUnwrap(a.nextPacket(at: now)).count, NoteKeys.commitmentLength)
+        }
+        let own = try XCTUnwrap(a.nextPacket(at: 21_000))
+        a.receive(own, at: 21_001) // our own commitment reflected
+        a.receive(own.prefix(32), at: 21_002)
+        a.receive(own + Data([0]), at: 21_003)
+        XCTAssertEqual(a.nextPacket(at: 22_500), own)
+        // One commitment is enough. The other phone answers it with its key.
+        b.receive(own, at: 22_600)
+        let shown = try XCTUnwrap(b.nextPacket(at: 22_600))
+        XCTAssertEqual(shown.count, NoteKeys.introLength)
+        XCTAssertNil(b.digits)
+        a.receive(shown, at: 22_700)
+        XCTAssertNotNil(a.digits)
+        b.receive(try XCTUnwrap(a.nextPacket(at: 22_700)), at: 22_800)
+        XCTAssertEqual(a.digits, b.digits)
+    }
+
+    func testChangedKeyIsRefused() throws {
+        let (a,b) = try pair()
+        let id = try Identity("Sana", "Arun", code: "029573", for: .notes)
+        let (_,promised) = try reveal(a, b, at: 0)
+        // Someone who has now seen both keys tries another one of their own.
+        var other = NoteKeys.Introduction(id, timer: .thirtyFive)
+        XCTAssertNil(other.revealed)
+        XCTAssertTrue(other.hold(NoteKeys.commit(to: promised, from: id.receive)))
+        XCTAssertFalse(other.hold(NoteKeys.commit(to: promised, from: id.transmit)))
+        let changed = try XCTUnwrap(other.revealed)
+        a.receive(changed, at: 1)
+        XCTAssertNil(a.digits)
+        a.receive(other.commitment, at: 2)
+        a.receive(changed, at: 3)
+        XCTAssertNil(a.digits)
+        XCTAssertFalse(try a.confirm(at: 4))
+        a.receive(promised, at: 5)
+        XCTAssertNotNil(a.digits)
+        let fixed = a.digits
+        a.receive(changed, at: 6)
+        XCTAssertEqual(a.digits, fixed)
     }
 
     func testDeliveryCheckCountsUniqueNotesAndNeverTransmitsByItself() throws {

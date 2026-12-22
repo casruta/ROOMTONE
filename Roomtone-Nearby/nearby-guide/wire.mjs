@@ -1,8 +1,8 @@
 // Web Crypto peer for the local demonstration and the Java interoperability test.
 // No device interfaces, persistence or network calls.
 export class Wire {
-  static READY=2; static BOTH=3; static NOTE=4; static ACK=5;
-  static domain='Roomtone Note v3';
+  static COMMIT=1; static READY=2; static BOTH=3; static NOTE=4; static ACK=5;
+  static domain='Roomtone Note v4';
   static bytes(...blocks){
     const arrays=blocks.map(b=>typeof b==='string'?new TextEncoder().encode(b):new Uint8Array(b));
     const output=new Uint8Array(arrays.reduce((n,b)=>n+b.length,0));
@@ -16,6 +16,8 @@ export class Wire {
     const v=(await Wire.hash(Wire.domain,[0],code,[0],Wire.clean(a).toLowerCase(),[0],Wire.clean(b).toLowerCase())).slice(0,16);
     v[6]=(v[6]&15)|128;v[8]=(v[8]&63)|128;return v;
   }
+  static async commit(from,hello){return Wire.bytes([Wire.COMMIT],await Wire.hash(Wire.domain+' commit',from,hello));}
+  static same(a,b){return a.length===b.length&&a.every((byte,k)=>byte===b[k]);}
   static async create(code,me,peer,seconds=15){
     if(![15,35].includes(seconds))throw Error('Unsupported message timer.');
     const w=new Wire();
@@ -25,6 +27,7 @@ export class Wire {
     const keys=await crypto.subtle.generateKey(w.algorithm,false,['deriveBits']);
     w.privateKey=keys.privateKey;
     w.hello=Wire.bytes([seconds],await crypto.subtle.exportKey('spki',keys.publicKey));
+    w.commitment=await Wire.commit(w.out,w.hello);w.held=null;
     w.serial=0;w.seen=0;w.confirmed=false;
     return w;
   }
@@ -36,14 +39,26 @@ export class Wire {
     }
     throw Error('Names must be different.');
   }
+  // Each side fixes the other key before showing its own. Someone in between must then guess the
+  // six digits blind instead of searching for keys that make both screens agree.
+  hold(other){
+    if(!this.privateKey||this.held||other.length!==33||other[0]!==Wire.COMMIT||Wire.same(other,this.commitment))return false;
+    this.held=other.slice();return true;
+  }
+  reveal(){
+    if(!this.held)throw Error('Waiting for the other commitment.');
+    return this.hello.slice();
+  }
   async meet(other){
     if(!this.privateKey||other.length!==92||![15,35].includes(other[0])||
        other.slice(1).every((byte,k)=>byte===this.hello[k+1]))throw Error('Unexpected introduction.');
+    const claim=await Wire.commit(this.in,other);
+    if(this.held&&!Wire.same(this.held,claim))throw Error('The other key changed.');
     this.seconds=Math.min(this.hello[0],other[0]);
     this.peerHello=other.slice();
     const key=await crypto.subtle.importKey('spki',other.slice(1),this.algorithm,false,[]);
     const shared=new Uint8Array(await crypto.subtle.deriveBits({name:'ECDH',public:key},this.privateKey,256));
-    this.privateKey=null;
+    this.held=claim;this.privateKey=null;
     const first=Wire.comesFirst(this.out,this.in);
     const left=Wire.bytes(this.out,this.hello),right=Wire.bytes(this.in,other);
     this.salt=await Wire.hash(Wire.domain,first?left:right,first?right:left);
@@ -96,5 +111,5 @@ export class Wire {
     const m=await this.open(frame);
     return m.kind===Wire.ACK&&m.number===this.serial&&!m.body;
   }
-  end(){this.privateKey=this.tx=this.rx=this.hello=this.peerHello=this.salt=this.in=this.out=this.seconds=null;}
+  end(){this.privateKey=this.tx=this.rx=this.hello=this.commitment=this.held=this.peerHello=this.salt=this.in=this.out=this.seconds=null;}
 }

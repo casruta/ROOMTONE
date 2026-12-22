@@ -29,7 +29,6 @@ final class NoteSession {
         measuredAt = nil
     }
 
-    private let identity: Identity
     let started: Int
     var end: Int { started + 300_000 }
     var deadline: Int { ready ? end : started + 90_000 }
@@ -51,18 +50,19 @@ final class NoteSession {
 
     private var introduction: NoteKeys.Introduction?
     private var keys: NoteKeys?
-    private var hello: Data, otherHello: Data?, approval: Data?, mutual: Data?
+    // What we send before confirming: our commitment, then our key once the other phone's key is fixed.
+    private var offer: Data
+    private var otherHello: Data?, approval: Data?, mutual: Data?
     private var lastVerified: Data?, pending: Data?, receipt: Data?
     private var sendReceipt = false, serial: UInt32 = 0, seen: UInt32 = 0
     private var helloDue = 0, mutualUntil = 0, retryAt = 0, giveUp = 0
 
     init(_ identity: Identity, now: Int, timer: MessageTimer = .fifteen) {
-        self.identity = identity
         started = now
         self.timer = timer
-        let intro = NoteKeys.Introduction(timer: timer)
+        let intro = NoteKeys.Introduction(identity, timer: timer)
         introduction = intro
-        hello = intro.hello
+        offer = intro.commitment
     }
 
     @discardableResult
@@ -70,8 +70,8 @@ final class NoteSession {
         advance(now)
         guard !closed, !confirmed, let keys else { return false }
         do {
-            approval = hello + (try keys.seal(kind: NoteKeys.approved))
-            mutual = hello + (try keys.seal(kind: NoteKeys.mutual))
+            approval = offer + (try keys.seal(kind: NoteKeys.approved))
+            mutual = offer + (try keys.seal(kind: NoteKeys.mutual))
         } catch {
             close()
             throw error
@@ -108,13 +108,20 @@ final class NoteSession {
         return true
     }
 
+    private func reveal(at now: Int) {
+        guard let hello = introduction?.revealed, offer != hello else { return }
+        offer = hello
+        helloDue = now
+    }
+
     private func meet(_ data: Data, at now: Int) throws {
         let size = NoteKeys.introLength
         guard data.count == size || data.count == size + NoteKeys.overhead else { return }
         let key = Data(data.prefix(size))
-        if let intro = introduction, let kind = key.first, let offered = MessageTimer(rawValue: kind) {
-            keys = try intro.accept(key, identity: identity)
-            timer = intro.timer.agreed(with: offered)
+        if introduction != nil, let kind = key.first, let offered = MessageTimer(rawValue: kind) {
+            keys = try introduction?.accept(key)
+            reveal(at: now)
+            timer = timer.agreed(with: offered)
             otherHello = key
             introduction = nil
         }
@@ -148,6 +155,10 @@ final class NoteSession {
         advance(now)
         guard !closed, let kind = data.first, data.count <= NoteKeys.maximum else { return false }
         do {
+            if kind == NoteKeys.commitment {
+                if introduction?.hold(data) == true { reveal(at: now) }
+                return false
+            }
             if MessageTimer(rawValue: kind) != nil {
                 try meet(data, at: now)
                 return false
@@ -194,7 +205,7 @@ final class NoteSession {
             guard now >= helloDue else { return nil }
             // Once we have heard the peer, reduce repeats while the people compare.
             helloDue = now + (keys != nil && !confirmed ? 4_000 : 1_400)
-            return confirmed ? approval : hello
+            return confirmed ? approval : offer
         }
         if sendReceipt, let receipt {
             sendReceipt = false
@@ -236,7 +247,7 @@ final class NoteSession {
         partnerConfirmed = false
         introduction = nil
         keys = nil
-        hello = Data()
+        offer = Data()
         otherHello = nil
         approval = nil
         mutual = nil

@@ -15,7 +15,8 @@ public final class ExchangeTest {
     }
     static void matched(Exchange a,Exchange b)throws Exception{
         check(a.mine.equals(b.theirs)&&b.mine.equals(a.theirs),"directions");
-        step(a,b,0);
+        step(a,b,0);check(a.digits()==null&&b.digits()==null,"commitments first");
+        step(a,b,5);
         check(a.digits()!=null&&a.digits().equals(b.digits()),"match digits");
         check(a.confirm(10)&&b.confirm(10),"local approval");
         step(a,b,20);
@@ -25,8 +26,10 @@ public final class ExchangeTest {
     static void introduction()throws Exception{
         Exchange a=anna(),b=leo();
         check(!a.send("test",0)&&!b.confirm(0),"no early transmissions");
-        b.accept(a.air(10),10);check(b.digits()!=null&&a.digits()==null,"one way");
-        b.confirm(20);a.accept(b.air(30),30);
+        // The first commitment may be the only one that arrives. The other phone answers with its key.
+        b.accept(a.air(10),10);check(b.digits()==null&&a.digits()==null,"commitment only");
+        a.accept(b.air(11),11);check(a.digits()!=null&&b.digits()==null,"one way");
+        b.accept(a.air(12),12);b.confirm(20);a.accept(b.air(30),30);
         check(a.peerOK()&&!a.localOK()&&!b.ready()&&!a.send("test",40),"needs local confirmation");
         check(a.digits().matches("[0-9]{6}")&&a.digits().equals(b.digits()),"identical digits");
         a.confirm(45);check(a.ready()&&!b.ready(),"one direction ready");
@@ -120,6 +123,72 @@ public final class ExchangeTest {
             a.close();b.close();check(a.messages.isEmpty()&&b.messages.isEmpty(),"room cleared");
         }
     }
+    static byte[] key(Exchange e,long t,byte[] commitment){
+        // Commit to a phone and collect the key it shows in return.
+        byte[] first=copy(e.air(t));check(first.length==COMMIT_LEN&&first[0]==COMMIT,"key stays hidden");
+        e.accept(commitment,t);byte[] shown=copy(e.air(t+1));check(shown.length==INTRO_LEN,"key shown after commitment");
+        return shown;
+    }
+    static void commitments()throws Exception{
+        Exchange a=anna(),b=leo();
+        for(long t=0;t<5000;t+=500)check(a.air(t).length==COMMIT_LEN,"no key without a commitment");
+        byte[] own=copy(a.air(5000));a.accept(own,5000);check(a.air(5001)[0]==COMMIT,"own commitment reflected");
+        byte[] short33=Arrays.copyOf(own,32),long34=Arrays.copyOf(own,34);
+        a.accept(short33,5002);a.accept(long34,5003);check(a.air(5004)[0]==COMMIT,"commitment length");
+        byte[] promised=copy(b.air(5005)),shown=key(b,5006,own),other=key(leo(),0,own);
+        a.accept(promised,5010);byte[] ours=copy(a.air(5011));
+        a.accept(other,5020);check(a.digits()==null,"different key after commitment");
+        a.accept(commitment(b.mine,other),5030);a.accept(other,5040);check(a.digits()==null,"commitment cannot be replaced");
+        byte[] timer=shown.clone();timer[0]=(byte)(timer[0]==SHORT?LONG:SHORT);
+        a.accept(timer,5050);check(a.digits()==null,"timer changed after commitment");
+        a.accept(ours,5060);check(a.digits()==null,"own key reflected");
+        a.accept(shown,5070);b.accept(ours,5071);
+        check(a.digits()!=null&&a.digits().equals(b.digits()),"promised key still works");
+        a.close();b.close();check(a.air(5080)==null,"closed");
+    }
+    /**
+     * Someone relays between the phones and searches for keys that make both screens agree. A search over
+     * about a thousand keys per side finds a pair. That beat version 3. Here neither phone accepts it.
+     */
+    static void interceptor()throws Exception{
+        Exchange a=anna(),b=leo();
+        Introduction toAnna=new Introduction(CODE,"Leo","Anna",LONG),toLeo=new Introduction(CODE,"Anna","Leo",LONG);
+        byte[] fromAnna=key(a,0,toAnna.commitment),fromLeo=key(b,0,toLeo.commitment);
+        Map<String,byte[]> left=new HashMap<>(),right=new HashMap<>();
+        byte[] first=null,second=null;
+        for(int tries=0;first==null;tries++){
+            check(tries<20000,"search size");
+            Introduction x=new Introduction(CODE,"Leo","Anna",LONG),y=new Introduction(CODE,"Anna","Leo",LONG);
+            String p=x.accept(fromAnna).digits,q=y.accept(fromLeo).digits;
+            left.put(p,x.reveal());right.put(q,y.reveal());
+            String same=right.containsKey(p)?p:left.containsKey(q)?q:null;
+            if(same!=null){first=left.get(same);second=right.get(same);}
+        }
+        a.accept(first,10);b.accept(second,10);
+        check(a.digits()==null&&b.digits()==null&&!a.confirm(11)&&!b.confirm(11),"searched keys refused");
+        toAnna.accept(fromAnna);toLeo.accept(fromLeo);
+        a.accept(toAnna.reveal(),20);b.accept(toLeo.reveal(),20);
+        check(a.digits()!=null&&b.digits()!=null,"committed keys accepted");
+        // Equal by luck once in a million runs.
+        check(!a.digits().equals(b.digits()),"screens disagree");
+        a.close();b.close();
+    }
+    static void lossySetup()throws Exception{
+        // Advertisements can vanish in either direction. Setup must still finish inside its time limit.
+        Random random=new Random(90210);
+        for(int trial=0;trial<200;trial++){
+            Exchange a=anna(),b=leo();long t=0;
+            while(!(a.ready()&&b.ready())){
+                check((t+=150)<90000,"setup stuck");
+                byte[] x=copy(a.air(t)),y=copy(b.air(t));
+                if(random.nextInt(100)<15)b.accept(x,t);
+                if(random.nextInt(100)<(trial%2==0?15:3))a.accept(y,t);
+                if(a.digits()!=null&&random.nextInt(40)==0)a.confirm(t);
+                if(b.digits()!=null&&random.nextInt(40)==0)b.confirm(t);
+            }
+            check(a.digits().equals(b.digits()),"same digits after loss");a.close();b.close();
+        }
+    }
     static void knownVector()throws Exception{
         // RFC 5869 Appendix A.1. Check the first output block of the specified test vector.
         HexFormat hex=HexFormat.of();
@@ -127,7 +196,7 @@ public final class ExchangeTest {
         check(hex.formatHex(key).equals("3cb25f25faacd57a90434f64d0362f2a2d2d0a90cf1a5a4c5db02d56ecc4c5bf"),"HKDF test vector");
     }
     public static void main(String[] args)throws Exception{
-        knownVector();chat();introduction();notes();concurrent();limits();replyCarriesReceipt();unconfirmedLoss();
-        System.out.println("PASS: HKDF vector, two confirmations, UTF-8, receipts, duplicates, damaged frames, simultaneous sends, 160-byte limit, independent 15/35-second timers, silent retries and clearing.");
+        knownVector();commitments();interceptor();lossySetup();chat();introduction();notes();concurrent();limits();replyCarriesReceipt();unconfirmedLoss();
+        System.out.println("PASS: HKDF vector, key commitments, refused interceptor, setup with losses, two confirmations, UTF-8, receipts, duplicates, damaged frames, simultaneous sends, 160-byte limit, independent 15/35-second timers, silent retries and clearing.");
     }
 }

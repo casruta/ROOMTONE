@@ -16,6 +16,6 @@ Update both phones before testing. Start a metre apart with Bluetooth on and bot
 
 Send “OK” twice, waiting for each receipt. Both messages should be visible at once, each with its own countdown. **Taps on** mutes incoming taps on your phone when pressed. The other person’s settings stay the same. A receipt confirms that the other phone processed the message. It cannot tell you whether the person read it.
 
-**Prototype status.** The iPhone project requires a Mac, Xcode and signing. The [Android downloads](downloads/) are test builds. Software tests cover message exchange and expiry. The iPhone app still needs an Apple SDK build, and real phones are needed to measure range. Use harmless text for testing.
+**Prototype status.** The iPhone project requires a Mac, Xcode and signing. The [Android downloads](downloads/) are test builds that predate the current key check. [Rebuild them from source](downloads/README.md) to connect with this version. Software tests cover message exchange and expiry. The iPhone app still needs an Apple SDK build, and real phones are needed to measure range. Use harmless text for testing.
 
 [Offline demo](Roomtone-iOS/Documentation/Roomtone-iPhone.html) · [Field test](Roomtone-iOS/Documentation/Field-test.md) · [Verification](Roomtone-iOS/Documentation/Verification.md) · [Earlier experiments](archive/)

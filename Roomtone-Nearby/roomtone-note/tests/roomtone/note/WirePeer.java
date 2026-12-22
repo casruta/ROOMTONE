@@ -13,6 +13,7 @@ public final class WirePeer {
         Exchange e=new Exchange("029573","Sana","Arun",0,Integer.parseInt(args[0]));
         try{
             emit(e.air(0));e.accept(read(),100);
+            emit(e.air(110));e.accept(read(),120);
             System.out.println(e.digits());
             System.out.println(e.seconds);
             if(!"match".equals(input.readLine())||!e.confirm(300))throw new AssertionError("comparison");

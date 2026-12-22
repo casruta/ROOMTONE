@@ -5,7 +5,7 @@ Two short-range experiments for two consenting people. Each Android app uses Blu
 | Want to try | Open on each phone |
 | --- | --- |
 | Turn your presence on and off, send timing patterns or measure burst reception | Roomtone Presence 0.4 |
-| Exchange short encrypted texts in a temporary room | Roomtone Note 0.4 |
+| Exchange short encrypted texts in a temporary room | Roomtone Note 0.5 |
 | Explore either idea on one computer without using Bluetooth | Roomtone-Nearby.html in a browser with JavaScript |
 
 ## First experiment
@@ -40,9 +40,9 @@ Neither prototype was tested on physical radios. A building, body, scan schedule
 
 Count and Morse use three-second gaps. Checked and Words use 2.1 or 5.1 seconds on and 2.5 or 4.7 seconds off. The receiver normally sees a shorter burst and a longer gap because it misses the edges. It accepts spans of 0.5–2.5 or 3.5–5.5 seconds and gaps of 2–4 or 4.5–6.5 seconds. In all modes two seconds without a report separates bursts, eight seconds ends a message and the result clears after 15 seconds or an earlier replacement. A pattern can be missed completely. Multiple errors can still give a different valid reading. No receipt is sent in Presence.
 
-**Note** requires extended advertising and a reported capacity of at least 217 bytes. It exchanges ephemeral P-256 public keys and asks the two users to compare digits from the shared secret and transcript. HKDF-SHA-256 derives per-direction AES-GCM keys with separate labels. The application protects each note with a 128-bit tag. A five-byte authenticated header carries the type, a sequence number and a receipt number. Replies can confirm an earlier note. The app repeats the same sealed bytes for up to nine seconds. Receipt broadcasts last up to 3.3 seconds and can repeat. A delivered status means the partner app processed the note. A missing receipt leaves delivery uncertain. The app makes no claim about whether a human read a note.
+**Note** requires extended advertising and a reported capacity of at least 217 bytes. Each phone first broadcasts a hash that commits it to one ephemeral P-256 public key. It shows the key only once the other phone’s key is fixed, so someone in between cannot search for keys that make the digits match. The app then asks the two users to compare digits from the shared secret and transcript. HKDF-SHA-256 derives per-direction AES-GCM keys with separate labels. The application protects each note with a 128-bit tag. A five-byte authenticated header carries the type, a sequence number and a receipt number. Replies can confirm an earlier note. The app repeats the same sealed bytes for up to nine seconds. Receipt broadcasts last up to 3.3 seconds and can repeat. A delivered status means the partner app processed the note. A missing receipt leaves delivery uncertain. The app makes no claim about whether a human read a note.
 
-**Message timers.** Use Note 0.4 on both phones. The timers are part of the verified setup, so earlier versions cannot join. If the two people choose different times, both get 15 seconds. Each text counts down independently from when that phone sends or first receives it. A new message leaves the earlier ones visible until their own deadlines. The app rejects a paste over 160 UTF-8 bytes and retains the previous draft for review.
+**Message timers.** Use Note 0.5 on both phones. The timers and key commitments are part of the verified setup, so earlier versions cannot join. If the two people choose different times, both get 15 seconds. Each text counts down independently from when that phone sends or first receives it. A new message leaves the earlier ones visible until their own deadlines. The app rejects a paste over 160 UTF-8 bytes and retains the previous draft for review.
 
 **Taps.** A new verified text briefly shows **New** and requests a gentle tap on supported devices. Tap **Taps on** in the room to mute your phone. Repeated frames cannot restart the timer, redisplay a text or cause extra taps. Android’s system settings may suppress haptics.
 
