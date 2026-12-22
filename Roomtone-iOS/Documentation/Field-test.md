@@ -8,7 +8,7 @@ Keep this sheet separate from the phones so you can leave both apps open. Use on
 - [ ] Pick fresh names and a room code. Reverse the name order on phone 2. Allow Bluetooth and keep the apps in the foreground.
 - [ ] Start one metre apart. In Presence, each phone takes a turn announcing, going quiet and listening. Expect a delay of around two seconds after the last detection.
 - [ ] Try Count B, three short bursts. Wait for eight seconds of silence and check the reading. Repeat with Checked and Words. Select the same code on both screens.
-- [ ] For Notes, update both phones to 0.2. Choose Host and 15 seconds on one iPhone. Join on the other phone. Compare the timer and the second number in person. Never approve a mismatch.
+- [ ] For Notes, update both phones to 0.3. Choose Host and 15 seconds on one iPhone. Join on the other phone. Compare the timer and the second number in person. Never approve a mismatch.
 - [ ] Send a harmless short note in each direction. Check the receipt and wait for the note to clear. Try a 161-byte paste. The previous draft should remain unchanged and sending should be blocked until review or correction.
 
 ## Check the countdown and taps

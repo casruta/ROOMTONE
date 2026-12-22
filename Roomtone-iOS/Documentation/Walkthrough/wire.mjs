@@ -1,4 +1,4 @@
-// Web Crypto peer for the local demonstration and the Java interoperability test.
+// Web Crypto version of the room protocol, for the local demonstration.
 // No device interfaces, persistence or network calls.
 export class Wire {
   static COMMIT=1; static READY=2; static BOTH=3; static NOTE=4; static ACK=5;
@@ -32,7 +32,7 @@ export class Wire {
     return w;
   }
   static comesFirst(a,b){
-    // The Java UUID comparator orders its two 64-bit components as signed integers.
+    // Compare the two 64-bit halves as signed integers, like the app does.
     for(let j=0;j<16;j++){
       const mask=j%8===0?128:0;
       if(a[j]!==b[j])return (a[j]^mask)<(b[j]^mask);

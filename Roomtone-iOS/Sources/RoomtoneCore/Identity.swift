@@ -26,8 +26,8 @@ struct Identity {
         self.mine = local
         self.partner = remote
         func marker(from: String, to: String) -> UUID {
-            // Keep both domain strings and the final NUL of Presence byte-for-byte
-            // compatible with the Android experiments.
+            // Both phones must hash exactly the same bytes, including the final
+            // NUL for Presence.
             let prefix = purpose == .notes ? NoteKeys.domain : "roomtone presence v1"
             let values = [prefix, code, from.lowercased(), to.lowercased()]
             let source = values.joined(separator: "\0") + (purpose == .presence ? "\0" : "")
@@ -43,7 +43,7 @@ struct Identity {
     }
 
     static func clean(_ text: String) -> String {
-        // Match Java trim + NFC + ASCII whitespace collapsing.
+        // Trim, compose accents and collapse spaces so both phones agree.
         let trimmed = text.trimmingCharacters(in: CharacterSet(charactersIn: "\u{0}"..." "))
         return trimmed.precomposedStringWithCanonicalMapping
             .replacingOccurrences(of: "[\\x09-\\x0D ]+", with: " ", options: .regularExpression)
@@ -67,7 +67,7 @@ struct Identity {
 extension UUID {
     var wireBytes: Data { withUnsafeBytes(of: uuid) { Data($0) } }
 
-    /// java.util.UUID orders each half as a signed, big-endian 64-bit integer.
+    /// Orders each half as a signed, big-endian 64-bit integer.
     func precedes(_ other: UUID) -> Bool {
         func sortable(_ value: UUID) -> Data {
             var bytes = value.wireBytes

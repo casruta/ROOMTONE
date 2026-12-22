@@ -23,7 +23,7 @@ final class SignalTests: XCTestCase {
         }
     }
 
-    /// Same artificial schedule as the independent Android Java SamplingStudy.
+    /// Same artificial schedule that produced the reference readings.
     private func sample(_ plan: SignalPlan, code: SignalCode, step: Int, phase: Int) -> String {
         var reader = SignalReader(), time = 0, last: Int?, output = ""
         func finish(_ at: Int) {
@@ -47,10 +47,10 @@ final class SignalTests: XCTestCase {
         return output.isEmpty ? "_" : output
     }
 
-    func testAll10742AndroidReadings() throws {
+    func testAll10742ReferenceReadings() throws {
         let url = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
             .deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Tools/AndroidReference/readings.txt")
+            .appendingPathComponent("Tools/TimingReference/readings.txt")
         let rows = try String(contentsOf: url, encoding: .utf8).split(separator: "\n")
         var trials = 0
         for row in rows where row.first != "#" {

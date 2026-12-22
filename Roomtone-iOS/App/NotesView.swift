@@ -50,7 +50,7 @@ struct NotesView: View {
                 ProgressView().accessibilityLabel("Opening a Bluetooth link")
             }.padding(.vertical, 25).frame(maxWidth: .infinity).panel()
             Caption(model.role == .host
-                ? "Choose Join on the other iPhone or open Roomtone Join on Android. Keep both apps open and close together."
+                ? "Choose Join on the other iPhone. Keep both apps open and close together."
                 : "Choose Host on the other iPhone. Keep both apps open and close together.")
             Caption("Check for swapped names and a matching room code. The meeting closes after 90 seconds.")
         }

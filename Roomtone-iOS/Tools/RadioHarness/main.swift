@@ -181,56 +181,6 @@ func interruptions() {
     print("PASS  Stalled write, host exit, missing advertising callback, timeouts, power loss and permission gate")
 }
 
-
-// Optional test connection to the actual Android activity under Robolectric.
-// Operates only through standard input/output in a local test process.
-func externalHost() {
-    if CommandLine.arguments.contains("--wide") { Air.valueLimit = 182 }
-    var taps = 0
-    let app = phone("Arun","Sana",.host, timer: CommandLine.arguments.contains("--long") ? .thirtyFive : .fifteen,
-                    onIncoming: { taps += 1 })
-    let radio = Air.hosts[0]
-    let subscriber = CBCentral()
-    let chars = radio.service!.characteristics!
-    let writer = chars.first { $0.properties.contains(.write) }!
-    let notifier = chars.first { $0.properties.contains(.notify) }!
-    var chunks = [String]()
-    radio.external = { chunks.append($0.base64EncodedString()) }
-    func emit(_ text: String) { FileHandle.standardOutput.write(Data((text + "\n").utf8)) }
-    emit([radio.adID!.string,writer.uuid.string,notifier.uuid.string].joined(separator: " ").lowercased())
-    while let instruction = readLine() {
-        switch instruction {
-        case "subscribe":
-            radio.picked = subscriber
-            radio.delegate?.peripheralManager(radio,central:subscriber,didSubscribeTo:notifier)
-        case "digits": emit(app.notes?.digits ?? "none"); continue
-        case "taps": emit(String(taps)); continue
-        case "approve": app.confirm()
-        case "send": app.send("Meet at the café?")
-        case "delivery": emit(app.notes?.delivery == .delivered ? "yes" : "no"); continue
-        case "received":
-            if let value = app.notes?.received?.body { emit(Data(value.utf8).base64EncodedString()) }
-            else { emit("none") }
-            continue
-        case "end": app.finish(); return
-        default:
-            precondition(instruction.hasPrefix("step"))
-            Air.now += 100
-            for chunk in instruction.split(separator:" ").dropFirst() {
-                let data = Data(base64Encoded:String(chunk))!
-                let request = CBATTRequest(central:subscriber,characteristic:writer,offset:0,value:data)
-                radio.answer = nil
-                radio.delegate?.peripheralManager(radio,didReceiveWrite:[request])
-                precondition(radio.answer == .success)
-            }
-            app.tick()
-        }
-        Air.drain()
-        emit(chunks.isEmpty ? "-" : chunks.joined(separator:" "))
-        chunks.removeAll()
-    }
-}
-
 func singleWrite() {
     Air.valueLimit = 182
     let (host,guest) = linked()
@@ -299,12 +249,8 @@ func chat() {
     print("PASS  Both timers, independent bubbles, one tap per arrival, muted taps, repeats, exit and automatic room expiry")
 }
 
-if CommandLine.arguments.contains("--peer") {
-    externalHost()
-} else {
-    presence()
-    notes()
-    interruptions()
-    singleWrite()
-    chat()
-}
+presence()
+notes()
+interruptions()
+singleWrite()
+chat()

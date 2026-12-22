@@ -144,7 +144,6 @@ class CBPeripheralManager {
     var state = CBManagerState.poweredOn
     weak var delegate: CBPeripheralManagerDelegate?
     var isAdvertising = false, adID: CBUUID?, service: CBMutableService?
-    var external: ((Data) -> Void)?
     var picked: CBCentral?
     var answer: CBATTError.Code?
     init(delegate: CBPeripheralManagerDelegate?, queue: DispatchQueue?, options: [String: Any]?) {
@@ -184,7 +183,6 @@ class CBPeripheralManager {
             return false
         }
         if Air.drops > 0 { Air.drops -= 1; return true }
-        if let external { external(data); return true }
         let peer = picked!.device!
         Air.post {
             item.value = data

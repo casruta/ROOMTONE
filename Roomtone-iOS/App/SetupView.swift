@@ -30,7 +30,7 @@ struct SetupView: View {
                         ForEach(SessionModel.Role.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                     }.pickerStyle(.segmented)
                     if model.role == .host {
-                        Caption("Choose Join on the other iPhone, or use Roomtone Join on Android.")
+                        Caption("Choose Join on the other iPhone.")
                         Kicker("Each message disappears after").padding(.top, 6)
                         Picker("Message timer", selection: $model.messageTimer) {
                             ForEach(MessageTimer.allCases, id: \.self) { duration in
@@ -125,7 +125,6 @@ struct GuideView: View {
                     item("Test real notes", "In Notes, expand Delivery check on each phone. Reset at each distance, then send OK five times. Wait for each receipt. Swap directions. Counts include all notes and clear when the session ends.")
                     item("Measure presence", "Choose Range on both phones. Reset the receiving count and send ten bursts from the other phone. Swap roles, then increase the distance. The app doesn’t measure metres.")
                     item("Exchange notes", "One iPhone hosts, the other joins. Compare all six new digits in person. Both must confirm. End if they differ. The room code alone cannot identify your partner.")
-                    item("Use an Android phone", "For signals, use Roomtone Presence in standard mode. For notes, host on this iPhone and open Roomtone Join on Android. The earlier Roomtone Note uses a different Bluetooth transport.")
                     item("Read in time", "The host chooses 15 or 35 seconds per message. Each countdown starts when that phone sends or receives the text. New messages get a gentle tap on supported iPhones when haptics are enabled. You can mute taps in the room.")
                     item("Leave no chat history", "The five-minute limit, End or leaving the app clears the room and any drafts. A receipt confirms arrival at the other phone. Screenshots, keyboards and copies are outside Roomtone’s control. Use harmless test messages.")
                 }.padding(22).frame(maxWidth: 560)

@@ -1,3 +1,0 @@
-durations_ms,mean_letter_seconds,500ms_perfect,1000ms_perfect,500ms_variable,750ms_variable,1000ms_variable,1200ms_variable
-1500/4500/3000/5500,32.00,100.00% (300 of 300 correct, 0 wrong),3.33% (20 of 600 correct, 0 wrong),78.36% (35260 of 45000 correct, 0 wrong),28.28% (19089 of 67500 correct, 3 wrong),6.76% (6086 of 90000 correct, 0 wrong),4.78% (5163 of 108000 correct, 1208 wrong)
-2100/5100/2500/4700,32.48,100.00% (300 of 300 correct, 0 wrong),100.00% (600 of 600 correct, 0 wrong),100.00% (45000 of 45000 correct, 0 wrong),98.78% (66679 of 67500 correct, 0 wrong),58.93% (53039 of 90000 correct, 0 wrong),44.18% (47715 of 108000 correct, 4 wrong)
