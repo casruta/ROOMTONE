@@ -18,13 +18,13 @@
 			isa = PBXBuildFile;
 			fileRef = F3DB9EA22A9A79AB865886CD /* Design.swift */;
 		};
-		BBDF57E21D8BB609C47F24B2 /* NotesView.swift in Sources */ = {
+		BBDF57E21D8BB609C47F24B2 /* RoomView.swift in Sources */ = {
 			isa = PBXBuildFile;
-			fileRef = F0004B9722E07E67BED87548 /* NotesView.swift */;
+			fileRef = F0004B9722E07E67BED87548 /* RoomView.swift */;
 		};
-		641DC8CDFE3D7F0ED9DE9A4D /* PresenceView.swift in Sources */ = {
+		641DC8CDFE3D7F0ED9DE9A4D /* SavedRoom.swift in Sources */ = {
 			isa = PBXBuildFile;
-			fileRef = D7858AF957DC83B2912488A3 /* PresenceView.swift */;
+			fileRef = D7858AF957DC83B2912488A3 /* SavedRoom.swift */;
 		};
 		1F22A4BA3CBA84593445E88F /* PrivacyInfo.xcprivacy in Resources */ = {
 			isa = PBXBuildFile;
@@ -46,25 +46,17 @@
 			isa = PBXBuildFile;
 			fileRef = 50822C26B60BCCEB2F6B84CB /* Fragments.swift */;
 		};
-		0BC70BAE48552346C5BADFF0 /* Identity.swift in Sources */ = {
+		0BC70BAE48552346C5BADFF0 /* Room.swift in Sources */ = {
 			isa = PBXBuildFile;
-			fileRef = 1EDA9F0E72B1132CDEB8E3F6 /* Identity.swift */;
+			fileRef = 1EDA9F0E72B1132CDEB8E3F6 /* Room.swift */;
 		};
-		4658876CF75AD71DC037F151 /* NoteKeys.swift in Sources */ = {
+		4658876CF75AD71DC037F151 /* RoomKeys.swift in Sources */ = {
 			isa = PBXBuildFile;
-			fileRef = 985A383989EF5E399E5380B9 /* NoteKeys.swift */;
+			fileRef = 985A383989EF5E399E5380B9 /* RoomKeys.swift */;
 		};
-		5416460DE8B837AFCFECF84E /* NoteSession.swift in Sources */ = {
+		5416460DE8B837AFCFECF84E /* RoomSession.swift in Sources */ = {
 			isa = PBXBuildFile;
-			fileRef = 0A4DAFBEED1396DF000C094A /* NoteSession.swift */;
-		};
-		2EEE2712A3ECF85CF77131CE /* SignalSender.swift in Sources */ = {
-			isa = PBXBuildFile;
-			fileRef = 1C413A73EFB554B560C64012 /* SignalSender.swift */;
-		};
-		0AE593DE4A6BCBC0E26BA0B7 /* Signals.swift in Sources */ = {
-			isa = PBXBuildFile;
-			fileRef = 8D4EEF19ED27693B641F363F /* Signals.swift */;
+			fileRef = 0A4DAFBEED1396DF000C094A /* RoomSession.swift */;
 		};
 /* End PBXBuildFile section */
 
@@ -93,16 +85,16 @@
 			path = "Info.plist";
 			sourceTree = "<group>";
 		};
-		F0004B9722E07E67BED87548 /* NotesView.swift */ = {
+		F0004B9722E07E67BED87548 /* RoomView.swift */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
-			path = "NotesView.swift";
+			path = "RoomView.swift";
 			sourceTree = "<group>";
 		};
-		D7858AF957DC83B2912488A3 /* PresenceView.swift */ = {
+		D7858AF957DC83B2912488A3 /* SavedRoom.swift */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
-			path = "PresenceView.swift";
+			path = "SavedRoom.swift";
 			sourceTree = "<group>";
 		};
 		792F8F0C581C768BA309087E /* PrivacyInfo.xcprivacy */ = {
@@ -135,34 +127,22 @@
 			path = "Fragments.swift";
 			sourceTree = "<group>";
 		};
-		1EDA9F0E72B1132CDEB8E3F6 /* Identity.swift */ = {
+		1EDA9F0E72B1132CDEB8E3F6 /* Room.swift */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
-			path = "Identity.swift";
+			path = "Room.swift";
 			sourceTree = "<group>";
 		};
-		985A383989EF5E399E5380B9 /* NoteKeys.swift */ = {
+		985A383989EF5E399E5380B9 /* RoomKeys.swift */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
-			path = "NoteKeys.swift";
+			path = "RoomKeys.swift";
 			sourceTree = "<group>";
 		};
-		0A4DAFBEED1396DF000C094A /* NoteSession.swift */ = {
+		0A4DAFBEED1396DF000C094A /* RoomSession.swift */ = {
 			isa = PBXFileReference;
 			lastKnownFileType = sourcecode.swift;
-			path = "NoteSession.swift";
-			sourceTree = "<group>";
-		};
-		1C413A73EFB554B560C64012 /* SignalSender.swift */ = {
-			isa = PBXFileReference;
-			lastKnownFileType = sourcecode.swift;
-			path = "SignalSender.swift";
-			sourceTree = "<group>";
-		};
-		8D4EEF19ED27693B641F363F /* Signals.swift */ = {
-			isa = PBXFileReference;
-			lastKnownFileType = sourcecode.swift;
-			path = "Signals.swift";
+			path = "RoomSession.swift";
 			sourceTree = "<group>";
 		};
 		B85952025165E20D482040CC /* Roomtone.app */ = {
@@ -192,8 +172,8 @@
 				C6D6258FE124CE7B8B723623 /* BluetoothLink.swift */,
 				F3DB9EA22A9A79AB865886CD /* Design.swift */,
 				F115EB11CFCB3C29471C7FB6 /* Info.plist */,
-				F0004B9722E07E67BED87548 /* NotesView.swift */,
-				D7858AF957DC83B2912488A3 /* PresenceView.swift */,
+				F0004B9722E07E67BED87548 /* RoomView.swift */,
+				D7858AF957DC83B2912488A3 /* SavedRoom.swift */,
 				792F8F0C581C768BA309087E /* PrivacyInfo.xcprivacy */,
 				1CEC9B43073C10438E48616E /* RoomtoneApp.swift */,
 				6EF567FCC6B3FEAC78F3681D /* SessionModel.swift */,
@@ -207,11 +187,9 @@
 			isa = PBXGroup;
 			children = (
 				50822C26B60BCCEB2F6B84CB /* Fragments.swift */,
-				1EDA9F0E72B1132CDEB8E3F6 /* Identity.swift */,
-				985A383989EF5E399E5380B9 /* NoteKeys.swift */,
-				0A4DAFBEED1396DF000C094A /* NoteSession.swift */,
-				1C413A73EFB554B560C64012 /* SignalSender.swift */,
-				8D4EEF19ED27693B641F363F /* Signals.swift */,
+				1EDA9F0E72B1132CDEB8E3F6 /* Room.swift */,
+				985A383989EF5E399E5380B9 /* RoomKeys.swift */,
+				0A4DAFBEED1396DF000C094A /* RoomSession.swift */,
 			);
 			name = "RoomtoneCore";
 			path = "Sources/RoomtoneCore";
@@ -292,17 +270,15 @@
 			files = (
 				E792502A180641FB9414EAD0 /* BluetoothLink.swift in Sources */,
 				39C676E6A5AC0F1FE1CD55F3 /* Design.swift in Sources */,
-				BBDF57E21D8BB609C47F24B2 /* NotesView.swift in Sources */,
-				641DC8CDFE3D7F0ED9DE9A4D /* PresenceView.swift in Sources */,
+				BBDF57E21D8BB609C47F24B2 /* RoomView.swift in Sources */,
+				641DC8CDFE3D7F0ED9DE9A4D /* SavedRoom.swift in Sources */,
 				8C5BA86A57441723C8637B18 /* RoomtoneApp.swift in Sources */,
 				FB2AD15E35A2E00E26A3A0A9 /* SessionModel.swift in Sources */,
 				BCB97485B090E024F568DCD3 /* SetupView.swift in Sources */,
 				8A463DDCC025E3F69594F7AE /* Fragments.swift in Sources */,
-				0BC70BAE48552346C5BADFF0 /* Identity.swift in Sources */,
-				4658876CF75AD71DC037F151 /* NoteKeys.swift in Sources */,
-				5416460DE8B837AFCFECF84E /* NoteSession.swift in Sources */,
-				2EEE2712A3ECF85CF77131CE /* SignalSender.swift in Sources */,
-				0AE593DE4A6BCBC0E26BA0B7 /* Signals.swift in Sources */,
+				0BC70BAE48552346C5BADFF0 /* Room.swift in Sources */,
+				4658876CF75AD71DC037F151 /* RoomKeys.swift in Sources */,
+				5416460DE8B837AFCFECF84E /* RoomSession.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -358,12 +334,12 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 0.3;
+				MARKETING_VERSION = 0.4;
 				PRODUCT_BUNDLE_IDENTIFIER = org.example.RoomtoneNearby;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -379,12 +355,12 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 3;
+				CURRENT_PROJECT_VERSION = 4;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = App/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 0.3;
+				MARKETING_VERSION = 0.4;
 				PRODUCT_BUNDLE_IDENTIFIER = org.example.RoomtoneNearby;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

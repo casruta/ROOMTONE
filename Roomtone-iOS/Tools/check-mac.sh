@@ -13,6 +13,6 @@ xcodebuild -project Roomtone.xcodeproj -scheme Roomtone -configuration Debug \
 xcodebuild -project Roomtone.xcodeproj -scheme Roomtone -configuration Release \
   -destination 'generic/platform=iOS' -derivedDataPath "$PWD/.build/DeviceCheck" \
   CODE_SIGNING_ALLOWED=NO build
-swift test --filter 'SignalTests|NotesTests|InterruptionTests'
+swift test
 bash Tools/exercise-radio.sh
 echo "The unsigned builds and local tests passed. Signing and Bluetooth range still need real phones."

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Roomtone demo</title>
+<style>
+:root{--paper:#f4f6f1;--desk:#dfe7e1;--panel:#fff;--text:#102f31;--sub:#47615e;--action:#123b39;--on:#fff;--accent:#116754;--soft:#e1ebe5;--mint:#c4f3e1;--warn:#95411f;--line:#d5dfd9}
+@media (prefers-color-scheme:dark){:root{--paper:#101b1c;--desk:#081011;--panel:#1a2a2c;--text:#f0f7f2;--sub:#b1c9c5;--action:#bbf2df;--on:#102f31;--accent:#90eacc;--soft:#283e3d;--mint:#15473e;--warn:#ffb893;--line:#2a3f40}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--desk);color:var(--text);font:16px/1.45 ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
+.top{max-width:860px;margin:auto;padding:22px 16px 10px}
+h1{font-size:1.5rem;margin:0 0 4px;text-wrap:balance}
+.top p{margin:0;color:var(--sub);max-width:60ch}
+.distance{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+.distance button{background:var(--panel)}
+.distance span{color:var(--sub);font-size:.9rem}
+.phones{max-width:860px;margin:auto;padding:10px 16px 30px;display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.phone{background:var(--paper);border:1px solid var(--line);border-radius:30px;height:560px;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+button,input{font:inherit;color:inherit}
+button{border:0;cursor:pointer;min-height:44px;border-radius:14px;background:var(--soft);padding:0 16px;font-weight:600}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+button:disabled{opacity:.4;cursor:default}
+.go{background:var(--action);color:var(--on);width:100%;min-height:50px;border-radius:16px}
+.setup{padding:22px 20px;overflow:auto;display:flex;flex-direction:column;gap:14px;flex:1}
+.setup h2{margin:0;font-size:1.45rem}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:12px;padding:3px}
+.seg button{min-height:40px;background:none;border-radius:10px;padding:0 8px}
+.seg button[aria-pressed=true]{background:var(--panel)}
+.fields{background:var(--panel);border-radius:20px;padding:0 16px}
+.fields label{display:flex;align-items:center;gap:12px;font-weight:600;font-size:.94rem;border-bottom:1px solid var(--line)}
+.fields label:last-child{border:0}
+.fields input{flex:1;min-width:0;min-height:52px;border:0;background:none;text-align:right;outline-offset:0}
+.small{font-size:.85rem;color:var(--sub);margin:0}
+.notice{color:var(--accent);font-weight:600;font-size:.94rem;margin:0}
+.room{display:flex;flex-direction:column;flex:1;min-height:0;padding:14px 14px 12px}
+.head{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:10px}
+.head div{flex:1;min-width:0}
+.head h2{margin:0;font-size:1.15rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.status{font-size:.85rem;color:var(--sub);font-weight:600}
+.status.on{color:var(--accent)}
+.thread{flex:1;overflow:auto;padding:12px 2px;display:flex;flex-direction:column;gap:9px}
+.empty{margin:auto;text-align:center;max-width:26ch}
+.empty strong{display:block;font-size:1.3rem}
+.msg{max-width:82%;padding:10px 13px;border-radius:18px;background:var(--panel);align-self:flex-start;overflow-wrap:anywhere}
+.msg.mine{background:var(--mint);align-self:flex-end}
+.msg small{display:block;color:var(--sub);font-size:.76rem}
+.msg.failed small{color:var(--warn)}
+form{display:flex;background:var(--panel);border-radius:18px;padding:4px}
+form input{flex:1;min-width:0;border:0;background:none;padding:0 12px;border-radius:14px}
+form button{background:var(--action);color:var(--on)}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>Try Roomtone on one screen</h1>
+  <p>Here are two pretend iPhones. Create the room on one, join on the other, then chat. This page uses no Bluetooth and sends nothing anywhere.</p>
+  <div class="distance"><button id="move" type="button">Move the phones apart</button><span id="range" role="status">The phones are close together.</span></div>
+</div>
+<main class="phones" id="phones"></main>
+<noscript><p class="top">Turn on JavaScript to try the demo.</p></noscript>
+<script>
+'use strict';
+let near=true;
+const phones=[];
+const tidy=s=>s.normalize('NFC').replace(/\s+/g,' ').trim();
+// Spaces, capitals, accents and punctuation in a room name don't matter.
+const key=s=>{const l=s.toLowerCase();return l.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\p{L}\p{M}\p{N}]/gu,'')||l};
+const size=s=>new TextEncoder().encode(s).length;
+function make(tag,parent,text='',cls=''){
+  const n=document.createElement(tag);if(text)n.textContent=text;if(cls)n.className=cls;parent.append(n);return n;
+}
+function phone(index,start){
+  const p={saved:{...start},state:'setup',partner:null,notice:'',messages:[],queue:[]};
+  const root=make('section',document.getElementById('phones'),'','phone');
+  root.setAttribute('aria-label','Phone '+(index+1));
+  const setup=make('div',root,'','setup');
+  make('h2',setup,'Talk without internet');
+  const notice=make('p',setup,'','notice');notice.setAttribute('role','status');
+  const seg=make('div',setup,'','seg');
+  const create=make('button',seg,'Create a room'),join=make('button',seg,'Join a room');
+  const fields=make('div',setup,'','fields'),inputs={};
+  for(const [id,label,hint,max] of [['name','Your name','Your name',24],['room','Room name','Blue Tent',40],['password','Password','Optional',64]]){
+    const l=make('label',fields,label),i=inputs[id]=make('input',l);
+    i.placeholder=hint;i.maxLength=max;i.value=start[id];i.autocomplete='off';i.autocapitalize=id==='password'?'none':'words';i.spellcheck=false;
+    i.oninput=()=>{p.saved[id]=i.value};
+    i.onkeydown=e=>{if(e.key==='Enter')enter()};
+  }
+  const help=make('p',setup,'','small'),go=make('button',setup,'','go');
+  const room=make('div',root,'','room'),head=make('div',room,'','head'),titles=make('div',head);
+  const title=make('h2',titles),status=make('div',titles,'','status');status.setAttribute('role','status');
+  const leave=make('button',head,'Leave');
+  const thread=make('div',room,'','thread');thread.setAttribute('role','log');thread.tabIndex=0;thread.setAttribute('aria-label','Messages on phone '+(index+1));
+  const form=make('form',room),draft=make('input',form),send=make('button',form,'Send');
+  draft.placeholder='Message';draft.setAttribute('aria-label','Message from phone '+(index+1));draft.enterKeyHint='send';draft.autocomplete='off';send.type='submit';
+  for(const b of [create,join,go,leave])b.type='button';
+  create.onclick=()=>{p.saved.hosting=true;p.draw()};join.onclick=()=>{p.saved.hosting=false;p.draw()};
+  function enter(){
+    const s=p.saved;s.name=tidy(s.name);s.room=tidy(s.room);s.password=s.password.trim();
+    if(!s.name){p.notice='Enter your name, up to 24 characters.';p.draw();return}
+    if(!s.room){p.notice='Enter a room name, up to 40 characters.';p.draw();return}
+    p.notice='';p.state='waiting';p.messages=[];p.queue=[];p.partner=null;p.draw();look();
+  }
+  go.onclick=enter;
+  p.exit=reason=>{p.state='setup';p.partner=null;p.messages=[];p.queue=[];p.notice=reason||'';draft.value='';p.draw()};
+  leave.onclick=()=>{
+    const other=phones[1-index],name=p.saved.name;
+    if(p.state==='together'&&near){
+      fail(other);other.partner=null;
+      if(other.saved.hosting){other.state='waiting';other.notice=name+' left the room.'}
+      else{other.state='closed';other.notice=name+' closed the room.'}
+      other.draw();
+    }
+    p.exit();
+  };
+  form.onsubmit=e=>{
+    e.preventDefault();const body=tidy(draft.value);
+    if(!body||size(body)>1000||p.state!=='together')return;
+    const m={body,mine:true,status:'Sending…'};p.messages.push(m);p.queue.push(m);draft.value='';p.draw();setTimeout(deliver,350);
+    setTimeout(()=>{if(m.status==='Sending…'){m.status='Not delivered yet';p.draw()}},9000);
+  };
+  p.draw=()=>{
+    const inside=p.state!=='setup',s=p.saved;setup.hidden=inside;room.hidden=!inside;
+    notice.textContent=inside?'':p.notice;notice.hidden=inside||!p.notice;
+    create.setAttribute('aria-pressed',s.hosting);join.setAttribute('aria-pressed',!s.hosting);
+    for(const id in inputs)if(inputs[id].value!==s[id])inputs[id].value=s[id];
+    go.textContent=s.hosting?'Create room':'Join room';
+    help.textContent=s.hosting?'Pick a room name and tell the other person before you’re offline. Add a password to keep others out.':'Enter the room name and password you were given.';
+    if(!inside)return;
+    title.textContent=s.room;
+    const on=p.state==='together'&&near;
+    status.className='status'+(on?' on':'');
+    status.textContent=p.state==='waiting'?(s.hosting?'Waiting for someone to join':'Looking for the room…'):p.state==='joining'?'Connecting…':p.state==='closed'?'Room closed':(on?'Connected to ':'Reconnecting to ')+p.partner+(on?'':'…');
+    form.hidden=!(p.partner||p.messages.length)||p.state==='closed';
+    send.disabled=p.state!=='together';
+    thread.replaceChildren();
+    if(!p.messages.length){
+      const e=make('div',thread,'','empty');
+      if(p.state==='together')make('strong',e,'Say hello to '+p.partner);
+      else{
+        make('strong',e,s.room);if(s.password)make('div',e,'Password: '+s.password);
+        make('p',e,s.hosting?'The other person opens Roomtone, chooses Join and enters the same room name'+(s.password?' and password.':'.'):'Keep both phones close together with Roomtone open.','small');
+      }
+    }
+    for(const m of p.messages){
+      const b=make('div',thread,'','msg'+(m.mine?' mine':'')+(m.status==='Not delivered'?' failed':''));
+      if(!m.mine)make('small',b,m.from);make('div',b,m.body);if(m.mine)make('small',b,m.status);
+    }
+    if(p.notice)make('p',thread,p.notice,'small');
+    thread.scrollTop=thread.scrollHeight;
+  };
+  phones.push(p);return p;
+}
+function fail(p){for(const m of p.queue)m.status='Not delivered';p.queue=[]}
+function look(){
+  const [a,b]=phones,host=a.saved.hosting?a:b,guest=host===a?b:a;
+  if(!near||a.state!=='waiting'||b.state!=='waiting'||a.saved.hosting===b.saved.hosting||key(a.saved.room)!==key(b.saved.room))return;
+  a.state=b.state='joining';a.draw();b.draw();
+  setTimeout(()=>{
+    if(a.state!=='joining'||b.state!=='joining'){for(const p of phones)if(p.state==='joining'){p.state='waiting';p.draw()}return}
+    if(host.saved.password!==guest.saved.password){
+      host.state='waiting';host.notice='Someone tried to join with a different password.';host.draw();
+      guest.exit(guest.saved.password?'That password doesn’t match this room.':'This room needs a password.');return;
+    }
+    for(const p of phones){p.state='together';p.notice='';p.partner=phones[1-phones.indexOf(p)].saved.name;p.draw()}
+  },800);
+}
+function deliver(){
+  if(!near||phones.some(p=>p.state!=='together'))return;
+  for(const p of phones){
+    const other=phones[1-phones.indexOf(p)];
+    for(const m of p.queue){m.status='Delivered';other.messages.push({body:m.body,mine:false,from:p.saved.name})}
+    p.queue=[];
+  }
+  phones.forEach(p=>p.draw());
+}
+document.getElementById('move').onclick=e=>{
+  near=!near;
+  e.target.textContent=near?'Move the phones apart':'Bring the phones back';
+  document.getElementById('range').textContent=near?'The phones are close together.':'The phones are out of range. You can still write messages.';
+  phones.forEach(p=>p.draw());
+  if(near){setTimeout(deliver,700);look()}
+};
+phone(0,{name:'Sana',room:'Blue Tent',password:'pine',hosting:true}).draw();
+phone(1,{name:'Arun',room:'blue tent',password:'pine',hosting:false}).draw();
+</script>
+</body>
+</html>

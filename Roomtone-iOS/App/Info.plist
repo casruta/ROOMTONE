@@ -23,7 +23,7 @@
     <key>LSRequiresIPhoneOS</key>
     <true/>
     <key>NSBluetoothAlwaysUsageDescription</key>
-    <string>Roomtone uses Bluetooth while open so you can exchange signals or short notes with a nearby partner you choose.</string>
+    <string>Roomtone uses Bluetooth to connect to a nearby phone, so you can chat without internet.</string>
     <key>UIApplicationSceneManifest</key>
     <dict>
         <key>UIApplicationSupportsMultipleScenes</key><false/>
