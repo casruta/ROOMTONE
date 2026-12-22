@@ -6,8 +6,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <title>Roomtone demo</title>
 <style>
-:root{--paper:#fff;--desk:#e6e6e6;--text:#111;--sub:#595959;--red:#d32f2f;--redtext:#c62828}
-@media (prefers-color-scheme:dark){:root{--paper:#111;--desk:#262626;--text:#f2f2f2;--sub:#a8a8a8;--redtext:#ff7a70}}
+:root{color-scheme:dark;--paper:#000;--desk:#1b1b1b;--text:#f2f2f2;--sub:#a0a0a0;--red:#d32f2f;--redtext:#ff6b60}
 *{box-sizing:border-box;border-radius:0}
 [hidden]{display:none!important}
 body{margin:0;background:var(--desk);color:var(--text);font:15px/1.5 ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace}
@@ -17,7 +16,7 @@ h1{font-size:1.25rem;margin:0 0 6px;text-wrap:balance}
 .distance{display:flex;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
 .distance span{font-size:.85rem}
 .phones{max-width:860px;margin:auto;padding:10px 16px 30px;display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
-.phone{background:var(--paper);border:2px solid var(--text);height:620px;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+.phone{background:var(--paper);border:2px solid #4a4a4a;height:620px;display:flex;flex-direction:column;overflow:hidden;min-width:0}
 button,input{font:inherit;color:inherit}
 button{border:2px solid var(--text);cursor:pointer;min-height:44px;background:var(--paper);padding:0 14px;font-weight:700;text-transform:uppercase;font-size:.88rem}
 button:active{background:var(--text);color:var(--paper)}
@@ -25,11 +24,11 @@ button:focus-visible{outline:2px solid var(--text);outline-offset:3px}
 button:disabled{opacity:.35;cursor:default}
 .go,form button{background:var(--red);border-color:var(--red);color:#fff}
 .go{width:100%;min-height:52px;flex:none}
-.brand{background:var(--red);padding:19px 18px 17px;flex:none}
+.brand{padding:20px 18px 2px;flex:none}
 .brand svg{display:block;width:216px;height:28px}
 .setup{display:flex;flex-direction:column;flex:1;min-height:0}
 .body{padding:20px 18px;overflow:auto;display:flex;flex-direction:column;gap:16px;flex:1}
-.setup h2{margin:0;font-size:1.2rem}
+.setup h2{margin:0;font-size:1.05rem}
 .seg{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--text);flex:none}
 .seg button{border:0}
 .seg button[aria-pressed=true]{background:var(--text);color:var(--paper)}
@@ -43,10 +42,9 @@ input::placeholder{color:var(--sub);opacity:1}
 .small{font-size:.82rem;color:var(--sub);margin:0}
 .notice{color:var(--redtext);font-weight:700;font-size:.9rem;margin:0}
 .room{display:flex;flex-direction:column;flex:1;min-height:0}
-.head{display:flex;gap:10px;align-items:center;background:var(--red);color:#fff;padding:9px 14px;flex:none}
+.head{display:flex;gap:10px;align-items:center;padding:10px 14px 0;flex:none}
 .head h2{margin:0;font-size:1.12rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
-.head button{background:#fff;border-color:#fff;color:var(--red)}
-.status{display:flex;align-items:end;gap:10px;font-size:.82rem;font-weight:700;padding:10px 14px;border-bottom:2px solid var(--text);flex:none}
+.status{display:flex;align-items:end;gap:10px;font-size:.82rem;font-weight:700;padding:4px 14px 10px;border-bottom:2px solid var(--text);flex:none}
 .blocks{display:flex;align-items:end;gap:2px;height:16px;flex:none}
 .blocks i{width:7px;height:6px;border:1.5px solid var(--text)}.blocks i+i{height:10px}.blocks i+i+i{height:14px}
 .blocks i.on{background:var(--text)}
@@ -92,7 +90,7 @@ function make(tag,parent,text='',cls=''){
 function wordmark(){
   const ns='http://www.w3.org/2000/svg',box=document.createElement('div'),s=document.createElementNS(ns,'svg'),q=document.createElementNS(ns,'path');
   box.className='brand';s.setAttribute('viewBox','0 0 54 7');s.setAttribute('role','img');s.setAttribute('aria-label','Roomtone');s.setAttribute('shape-rendering','crispEdges');
-  q.setAttribute('fill','#fff');q.setAttribute('d','M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM8 0h1v1h-1zM9 0h1v1h-1zM10 0h1v1h-1zM15 0h1v1h-1zM16 0h1v1h-1zM17 0h1v1h-1zM21 0h1v1h-1zM25 0h1v1h-1zM28 0h1v1h-1zM29 0h1v1h-1zM30 0h1v1h-1zM31 0h1v1h-1zM32 0h1v1h-1zM36 0h1v1h-1zM37 0h1v1h-1zM38 0h1v1h-1zM42 0h1v1h-1zM46 0h1v1h-1zM49 0h1v1h-1zM50 0h1v1h-1zM51 0h1v1h-1zM52 0h1v1h-1zM53 0h1v1h-1zM0 1h1v1h-1zM4 1h1v1h-1zM7 1h1v1h-1zM11 1h1v1h-1zM14 1h1v1h-1zM18 1h1v1h-1zM21 1h1v1h-1zM22 1h1v1h-1zM24 1h1v1h-1zM25 1h1v1h-1zM30 1h1v1h-1zM35 1h1v1h-1zM39 1h1v1h-1zM42 1h1v1h-1zM46 1h1v1h-1zM49 1h1v1h-1zM0 2h1v1h-1zM4 2h1v1h-1zM7 2h1v1h-1zM11 2h1v1h-1zM14 2h1v1h-1zM18 2h1v1h-1zM21 2h1v1h-1zM23 2h1v1h-1zM25 2h1v1h-1zM30 2h1v1h-1zM35 2h1v1h-1zM39 2h1v1h-1zM42 2h1v1h-1zM43 2h1v1h-1zM46 2h1v1h-1zM49 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM7 3h1v1h-1zM11 3h1v1h-1zM14 3h1v1h-1zM18 3h1v1h-1zM21 3h1v1h-1zM23 3h1v1h-1zM25 3h1v1h-1zM30 3h1v1h-1zM35 3h1v1h-1zM39 3h1v1h-1zM42 3h1v1h-1zM44 3h1v1h-1zM46 3h1v1h-1zM49 3h1v1h-1zM50 3h1v1h-1zM51 3h1v1h-1zM52 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM7 4h1v1h-1zM11 4h1v1h-1zM14 4h1v1h-1zM18 4h1v1h-1zM21 4h1v1h-1zM25 4h1v1h-1zM30 4h1v1h-1zM35 4h1v1h-1zM39 4h1v1h-1zM42 4h1v1h-1zM45 4h1v1h-1zM46 4h1v1h-1zM49 4h1v1h-1zM0 5h1v1h-1zM3 5h1v1h-1zM7 5h1v1h-1zM11 5h1v1h-1zM14 5h1v1h-1zM18 5h1v1h-1zM21 5h1v1h-1zM25 5h1v1h-1zM30 5h1v1h-1zM35 5h1v1h-1zM39 5h1v1h-1zM42 5h1v1h-1zM46 5h1v1h-1zM49 5h1v1h-1zM0 6h1v1h-1zM4 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM15 6h1v1h-1zM16 6h1v1h-1zM17 6h1v1h-1zM21 6h1v1h-1zM25 6h1v1h-1zM30 6h1v1h-1zM36 6h1v1h-1zM37 6h1v1h-1zM38 6h1v1h-1zM42 6h1v1h-1zM46 6h1v1h-1zM49 6h1v1h-1zM50 6h1v1h-1zM51 6h1v1h-1zM52 6h1v1h-1zM53 6h1v1h-1z');s.append(q);box.append(s);return box;
+  q.setAttribute('fill','#d32f2f');q.setAttribute('d','M0 0h1v1h-1zM1 0h1v1h-1zM2 0h1v1h-1zM3 0h1v1h-1zM8 0h1v1h-1zM9 0h1v1h-1zM10 0h1v1h-1zM15 0h1v1h-1zM16 0h1v1h-1zM17 0h1v1h-1zM21 0h1v1h-1zM25 0h1v1h-1zM28 0h1v1h-1zM29 0h1v1h-1zM30 0h1v1h-1zM31 0h1v1h-1zM32 0h1v1h-1zM36 0h1v1h-1zM37 0h1v1h-1zM38 0h1v1h-1zM42 0h1v1h-1zM46 0h1v1h-1zM49 0h1v1h-1zM50 0h1v1h-1zM51 0h1v1h-1zM52 0h1v1h-1zM53 0h1v1h-1zM0 1h1v1h-1zM4 1h1v1h-1zM7 1h1v1h-1zM11 1h1v1h-1zM14 1h1v1h-1zM18 1h1v1h-1zM21 1h1v1h-1zM22 1h1v1h-1zM24 1h1v1h-1zM25 1h1v1h-1zM30 1h1v1h-1zM35 1h1v1h-1zM39 1h1v1h-1zM42 1h1v1h-1zM46 1h1v1h-1zM49 1h1v1h-1zM0 2h1v1h-1zM4 2h1v1h-1zM7 2h1v1h-1zM11 2h1v1h-1zM14 2h1v1h-1zM18 2h1v1h-1zM21 2h1v1h-1zM23 2h1v1h-1zM25 2h1v1h-1zM30 2h1v1h-1zM35 2h1v1h-1zM39 2h1v1h-1zM42 2h1v1h-1zM43 2h1v1h-1zM46 2h1v1h-1zM49 2h1v1h-1zM0 3h1v1h-1zM1 3h1v1h-1zM2 3h1v1h-1zM3 3h1v1h-1zM7 3h1v1h-1zM11 3h1v1h-1zM14 3h1v1h-1zM18 3h1v1h-1zM21 3h1v1h-1zM23 3h1v1h-1zM25 3h1v1h-1zM30 3h1v1h-1zM35 3h1v1h-1zM39 3h1v1h-1zM42 3h1v1h-1zM44 3h1v1h-1zM46 3h1v1h-1zM49 3h1v1h-1zM50 3h1v1h-1zM51 3h1v1h-1zM52 3h1v1h-1zM0 4h1v1h-1zM2 4h1v1h-1zM7 4h1v1h-1zM11 4h1v1h-1zM14 4h1v1h-1zM18 4h1v1h-1zM21 4h1v1h-1zM25 4h1v1h-1zM30 4h1v1h-1zM35 4h1v1h-1zM39 4h1v1h-1zM42 4h1v1h-1zM45 4h1v1h-1zM46 4h1v1h-1zM49 4h1v1h-1zM0 5h1v1h-1zM3 5h1v1h-1zM7 5h1v1h-1zM11 5h1v1h-1zM14 5h1v1h-1zM18 5h1v1h-1zM21 5h1v1h-1zM25 5h1v1h-1zM30 5h1v1h-1zM35 5h1v1h-1zM39 5h1v1h-1zM42 5h1v1h-1zM46 5h1v1h-1zM49 5h1v1h-1zM0 6h1v1h-1zM4 6h1v1h-1zM8 6h1v1h-1zM9 6h1v1h-1zM10 6h1v1h-1zM15 6h1v1h-1zM16 6h1v1h-1zM17 6h1v1h-1zM21 6h1v1h-1zM25 6h1v1h-1zM30 6h1v1h-1zM36 6h1v1h-1zM37 6h1v1h-1zM38 6h1v1h-1zM42 6h1v1h-1zM46 6h1v1h-1zM49 6h1v1h-1zM50 6h1v1h-1zM51 6h1v1h-1zM52 6h1v1h-1zM53 6h1v1h-1z');s.append(q);box.append(s);return box;
 }
 function phone(index,start){
   const p={saved:{...start},state:'setup',partner:null,notice:'',messages:[],queue:[]};
@@ -153,7 +151,7 @@ function phone(index,start){
     create.setAttribute('aria-pressed',s.hosting);join.setAttribute('aria-pressed',!s.hosting);
     for(const id in inputs)if(inputs[id].value!==s[id])inputs[id].value=s[id];
     go.textContent=s.hosting?'Create room':'Join room';
-    help.textContent=s.hosting?'Pick a room name and tell the other person before you’re offline. Add a password to keep others out.':'Enter the room name and password you were given.';
+    help.textContent=s.hosting?'Tell the other person before you’re offline. A password keeps others out.':'Enter what the other person gave you.';
     if(!inside)return;
     title.textContent=s.room;
     const on=p.state==='together'&&near;
