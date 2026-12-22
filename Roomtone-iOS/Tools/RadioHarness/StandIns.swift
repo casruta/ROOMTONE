@@ -9,9 +9,7 @@ let CBPeripheralManagerOptionShowPowerAlertKey = "alert"
 let CBCentralManagerScanOptionAllowDuplicatesKey = "duplicates"
 let CBAdvertisementDataServiceUUIDsKey = "services"
 let CBAdvertisementDataOverflowServiceUUIDsKey = "overflow"
-enum CBManagerAuthorization { case allowedAlways, notDetermined, denied }
 enum CBManagerState { case unknown, resetting, poweredOff, unauthorized, unsupported, poweredOn }
-enum CBManager { static var authorization = CBManagerAuthorization.allowedAlways }
 enum CBCharacteristicWriteType { case withResponse, withoutResponse }
 enum CBATTError { enum Code { case success, writeNotPermitted, readNotPermitted, invalidOffset, invalidAttributeValueLength } }
 struct CBUUID: Equatable { let string: String }
@@ -83,18 +81,29 @@ enum Air {
     static var overflow = false
     static var valueLimit = 20
     static var drops = 0, tx = 0, writes = 0, responses = 0, pauses = 0
-    static var stall = false, lateAd = false, connections = 0
+    static var stall = false, bluetoothOff = false, connections = 0
     static func reset() {
         drain()
         precondition(centrals.allSatisfy { !$0.isScanning && $0.delegate == nil })
         precondition(hosts.allSatisfy { !$0.isAdvertising && $0.delegate == nil })
         centrals = []; hosts = []; now = 0; drops = 0; tx = 0; writes = 0; responses = 0; pauses = 0
-        stall = false; lateAd = false; connections = 0; overflow = false; valueLimit = 20
+        stall = false; bluetoothOff = false; connections = 0; overflow = false; valueLimit = 20
+    }
+    /// The phones move out of range. Neither side says goodbye.
+    static func outOfRange() {
+        for central in centrals {
+            guard let peer = central.linkedTo, let notify = peer.notify else { continue }
+            central.linkedTo = nil
+            peer.host.picked = nil
+            peer.host.delegate?.peripheralManager(peer.host, central: peer.central, didUnsubscribeFrom: notify)
+            central.delegate?.centralManager(central, didDisconnectPeripheral: peer, error: nil)
+        }
+        drain()
     }
     static func post(_ action: @escaping () -> Void) { work.append(action) }
     static func drain() {
         var count = 0
-        while !work.isEmpty { count += 1; precondition(count < 500); work.removeFirst()() }
+        while !work.isEmpty { count += 1; precondition(count < 2_000); work.removeFirst()() }
     }
     static func step(_ ms: Int, _ models: SessionModel...) {
         for _ in 0..<ms/100 {
@@ -113,9 +122,10 @@ enum Air {
     }
 }
 class CBCentralManager {
-    var state = CBManagerState.poweredOn
+    var state = Air.bluetoothOff ? CBManagerState.poweredOff : .poweredOn
     var isScanning = false
     var filter: CBUUID?
+    var linkedTo: CBPeripheral?
     weak var delegate: CBCentralManagerDelegate?
     init(delegate: CBCentralManagerDelegate?, queue: DispatchQueue?, options: [String: Any]?) {
         self.delegate = delegate
@@ -131,9 +141,11 @@ class CBCentralManager {
     func connect(_ peripheral: CBPeripheral, options: [String: Any]?) {
         Air.connections += 1
         precondition(!isScanning)
+        linkedTo = peripheral
         Air.post { self.delegate?.centralManager(self,didConnect:peripheral) }
     }
     func cancelPeripheralConnection(_ peer: CBPeripheral) {
+        linkedTo = nil
         guard let receiver = peer.notify else { return }
         Air.post {
             peer.host.delegate?.peripheralManager(peer.host, central: peer.central, didUnsubscribeFrom: receiver)
@@ -141,7 +153,7 @@ class CBCentralManager {
     }
 }
 class CBPeripheralManager {
-    var state = CBManagerState.poweredOn
+    var state = Air.bluetoothOff ? CBManagerState.poweredOff : .poweredOn
     weak var delegate: CBPeripheralManagerDelegate?
     var isAdvertising = false, adID: CBUUID?, service: CBMutableService?
     var picked: CBCentral?
@@ -156,7 +168,7 @@ class CBPeripheralManager {
         precondition(data?.count == 1 && ids?.count == 1 && !isAdvertising)
         adID = ids?.first
         isAdvertising = true
-        if !Air.lateAd { Air.post { self.delegate?.peripheralManagerDidStartAdvertising(self,error:nil) } }
+        Air.post { self.delegate?.peripheralManagerDidStartAdvertising(self,error:nil) }
     }
     func stopAdvertising() { isAdvertising = false }
     func add(_ item: CBMutableService) {
@@ -197,8 +209,8 @@ class CBPeripheral {
     var services: [CBService]?, notify: CBCharacteristic?
     init(host: CBPeripheralManager) { self.host = host; central.device = self }
     func discoverServices(_ ids: [CBUUID]?) {
-        precondition(ids?.first == host.service?.uuid)
-        services = [host.service!]
+        services = host.service.map { [$0] } ?? []
+        precondition(services!.allSatisfy { $0.uuid == ids?.first })
         Air.post { self.delegate?.peripheral(self,didDiscoverServices:nil) }
     }
     func discoverCharacteristics(_ ids: [CBUUID]?, for service: CBService) {

@@ -1,256 +1,291 @@
 import Foundation
 
-func phone(_ me: String, _ other: String, _ role: SessionModel.Role? = nil,
-           code: String = "029573", timer: MessageTimer = .fifteen,
+func phone(_ name: String, _ hosting: Bool, room: String = "Blue Tent", password: String = "pine",
            onIncoming: @escaping () -> Void = {}) -> SessionModel {
-    let app = SessionModel(onIncoming: onIncoming, clock: { Air.now })
-    app.messageTimer = timer
-    app.name = me
-    app.partner = other
-    app.room = code
-    if let role { app.mode = .notes; app.role = role } else { app.mode = .presence }
-    app.begin()
+    let app = SessionModel(saved: SavedRoom(name: name, room: room, password: password, hosting: hosting),
+                           onIncoming: onIncoming, clock: { Air.now })
+    app.enter()
     Air.drain()
     return app
 }
 
+func type(_ text: String, _ app: SessionModel) {
+    app.draft = text
+    app.draftChanged(text)
+}
+
+func say(_ text: String, _ app: SessionModel) {
+    type(text, app)
+    precondition(app.canSend)
+    app.send()
+    precondition(app.draft.isEmpty)
+}
+
+func texts(_ app: SessionModel) -> [String] { app.messages.map(\.body) }
+func delivered(_ app: SessionModel) -> Bool { app.messages.filter(\.mine).allSatisfy { $0.delivery == .delivered } }
+
 func cleared(_ app: SessionModel) {
-    precondition(!app.active && !app.checking && app.notes == nil && app.name.isEmpty && app.partner.isEmpty)
-    precondition(app.room.isEmpty && app.draft.isEmpty && app.reader.result == nil && app.sender.idle)
-    precondition(app.messageTimer == .fifteen && app.nudges)
+    precondition(app.room == nil && app.messages.isEmpty && app.partner == nil && app.safetyNumber == nil)
+    precondition(app.draft.isEmpty && app.problem == nil && !app.stillLooking)
 }
 
-func presence() {
-    let a = phone("Arun","Sana"), b = phone("Sana","Arun")
-    let other = phone("Sana","Arun",code:"029574")
-    precondition(a.listening && b.listening && other.listening)
-    precondition(Air.hosts.allSatisfy { !$0.isAdvertising && $0.service == nil })
-    a.transmit(.manual)
-    Air.step(1_400,a,b,other)
-    precondition(b.seen && !a.seen && !other.seen)
-    a.quiet()
-    Air.step(2_100,a,b,other)
-    precondition(!b.seen && b.reader.bursts == 1)
-    Air.step(6_100,a,b)
-    Air.overflow = true
-    b.transmit(.manual)
-    Air.step(2_000,a,b)
-    precondition(a.seen)
-    Air.overflow = false
-    Air.step(12_500,a,b)
-    for code in SignalCode.allCases {
-        let plan = code.plan(1)!
-        a.transmit(plan)
-        Air.step(plan.duration + 500,a,b)
-        precondition(b.reader.result?.value(code) == code.symbols[1])
-        precondition(a.sender.idle)
-    }
-    Air.step(16_000,a,b)
-    precondition(b.reader.result == nil)
-    a.switchRange(true)
-    b.switchRange(true)
-    a.transmit(.train)
-    Air.step(51_000,a,b)
-    precondition(b.meter.bursts == 10 && b.meter.readable == 10 && a.meter.bursts == 0)
-    b.resetMeter()
-    precondition(b.meter.bursts == 0)
-    a.leave(background:true)
-    b.finish()
-    other.finish()
-    precondition(Air.connections == 0)
-    cleared(a); cleared(b); cleared(other)
+func together(_ host: SessionModel, _ guest: SessionModel) {
+    precondition(host.status == .together && guest.status == .together)
+    precondition(host.partner == guest.saved.name && guest.partner == host.saved.name)
+    precondition(host.safetyNumber != nil && host.safetyNumber == guest.safetyNumber)
+}
+
+func finish(_ apps: SessionModel...) {
+    for app in apps { app.leave() }
+    Air.drain()
+    for _ in 0..<8 { Air.now += 100; for app in apps { app.tick() }; Air.drain() }
+    apps.forEach(cleared)
     Air.reset()
-    print("PASS  Presence, manual silence, wrong room, all four codes and ten bursts without a connection")
 }
 
-func linked(drop: Int = 0) -> (SessionModel, SessionModel) {
-    let host = phone("Sana","Arun",.host), guest = phone("Arun","Sana",.join)
-    Air.drops = drop
-    Air.step(2_000,host,guest)
-    let x = host.notes!, y = guest.notes!
-    precondition(x.digits != nil && x.digits == y.digits && Air.connections == 1)
-    precondition(!Air.hosts[0].isAdvertising && !Air.centrals[0].isScanning)
-    precondition(!x.ready && !y.ready)
-    host.confirm()
-    Air.step(300,host,guest)
-    precondition(!x.ready && !y.ready)
-    guest.confirm()
-    Air.step(3_500,host,guest)
-    precondition(x.ready && y.ready)
-    return (host,guest)
+func meeting() {
+    var kept: SavedRoom?
+    let host = SessionModel(saved: SavedRoom(name: " Sana ", room: "Blue  Tent", password: "pine "),
+                            remember: { kept = $0 }, clock: { Air.now })
+    precondition(host.invitation?.contains("Room: Blue Tent\nPassword: pine\n") == true)
+    host.enter()
+    precondition(kept == SavedRoom(name: "Sana", room: "Blue Tent", password: "pine", hosting: true))
+    Air.step(60_000, host) // the host can wait as long as it takes
+    precondition(host.status == .waiting && host.stillLooking && host.problem == nil)
+    let stranger = phone("Mina", false, room: "Red Tent")
+    Air.step(3_000, host, stranger)
+    precondition(host.status == .waiting && stranger.status == .waiting)
+    let guest = phone("Arun", false, room: "blue tent")
+    Air.step(2_000, host, stranger, guest)
+    together(host, guest)
+    precondition(!host.stillLooking && stranger.status == .waiting)
+    let extra = phone("Extra", false)
+    Air.step(3_000, host, stranger, guest, extra)
+    precondition(extra.status == .waiting) // a room holds two people
+    finish(host, guest, stranger, extra)
+    print("PASS  Saved details, invitation, long wait, similar spelling, another room and a third phone")
 }
 
-func notes() {
-    let (host,guest) = linked(drop: 1)
-    let radio = Air.hosts[0]
-    let first = radio.picked!
-    let outsider = CBCentral()
-    let characteristics = radio.service!.characteristics!
+func passwords() {
+    let host = phone("Sana", true)
+    for (word, reply) in [("oak", "doesn’t match"), ("", "needs a password")] {
+        let guest = phone("Arun", false, password: word)
+        Air.step(1_500, host, guest)
+        cleared(guest)
+        precondition(guest.notice.contains(reply) && guest.saved.room == "Blue Tent")
+        precondition(host.notice.contains("different password") && host.partner == nil)
+        Air.step(1_500, host, guest)
+        precondition(host.status == .waiting)
+        guest.saved.password = "pine"
+        guest.enter()
+        Air.step(2_000, host, guest)
+        together(host, guest)
+        precondition(host.notice.isEmpty && guest.notice.isEmpty)
+        guest.leave()
+        Air.step(1_500, host, guest)
+        precondition(host.status == .waiting && host.notice == "Arun left the room." && host.partner == nil)
+    }
+    finish(host)
+    print("PASS  Wrong and missing passwords, a clear reason, and another try")
+}
+
+func chatting() {
+    for limit in [20, 182] {
+        var taps = 0
+        Air.valueLimit = limit
+        let host = phone("Sana", true, onIncoming: { taps += 1 }), guest = phone("Arun", false)
+        Air.step(3_000, host, guest)
+        together(host, guest)
+        precondition(taps == 0)
+        guest.draft = "nothing yet"
+        guest.draftChanged(guest.draft)
+        guest.draft = ""
+        guest.draftChanged("")
+        precondition(!guest.canSend)
+        // The keyboard's Send key arrives as a line break.
+        type("On my way", guest)
+        type("On my way\n", guest)
+        precondition(guest.draft.isEmpty && texts(guest) == ["On my way"])
+        type("", guest)
+        type("Two\nlines", guest) // pasted
+        precondition(guest.draft == "Two lines")
+        guest.send()
+        Air.drops = limit == 20 ? 1 : 0
+        let long = String(repeating: "🫖", count: 250)
+        say(long, host)
+        Air.step(6_000, host, guest)
+        precondition(Set(texts(host)) == ["On my way", "Two lines", long] && Set(texts(guest)) == Set(texts(host)))
+        precondition(delivered(host) && delivered(guest) && taps == 2)
+        type("Keep me", host)
+        type(String(repeating: "a", count: 75_000), host)
+        precondition(host.draft == "Keep me" && host.tooLong)
+        type("Keep me!", host)
+        precondition(!host.tooLong)
+        host.taps = false
+        say("Quiet", guest)
+        Air.step(1_000, host, guest)
+        precondition(taps == 2 && texts(host).last == "Quiet")
+        Air.step(600_000, host, guest) // ten minutes later nothing has expired
+        precondition(host.messages.count == 4 && guest.messages.count == 4)
+        together(host, guest)
+        host.draft = "x"
+        finish(host, guest)
+    }
+    print("PASS  Send key, pasted lines, longest message, lost parts, muting and an open-ended room")
+}
+
+func dropouts() {
+    let host = phone("Sana", true), guest = phone("Arun", false)
+    Air.step(3_000, host, guest)
+    let number = host.safetyNumber
+    say("Before", host)
+    Air.step(1_000, host, guest)
+    Air.outOfRange()
+    precondition(host.status == .reconnecting && guest.status == .reconnecting)
+    say("While apart 1", guest)
+    say("While apart 2", guest)
+    say("Me too", host)
+    Air.step(1_500, host, guest)
+    together(host, guest)
+    precondition(host.safetyNumber == number)
+    Air.step(3_000, host, guest)
+    precondition(host.messages.count == 4 && guest.messages.count == 4 && delivered(host) && delivered(guest))
+
+    // A long gap. Only one phone is near its room.
+    Air.outOfRange()
+    say("Anyone?", guest)
+    Air.step(40_000, guest)
+    precondition(guest.status == .reconnecting && guest.stillLooking && guest.messages.last?.delivery == .slow)
+    Air.step(3_000, host, guest)
+    precondition(!guest.stillLooking && delivered(guest) && texts(host).last == "Anyone?")
+
+    // A transfer that stops moving is a lost connection too.
+    Air.stall = true
+    say("Stuck", guest)
+    Air.step(4_500, host, guest)
+    Air.stall = false
+    Air.step(6_000, host, guest)
+    together(host, guest)
+    precondition(texts(host).last == "Stuck" && delivered(guest))
+
+    // Someone looks at another app for a while.
+    guest.paused()
+    Air.now += 30_000
+    guest.resumed()
+    Air.drain()
+    say("Back", guest)
+    Air.step(5_000, host, guest)
+    together(host, guest)
+    precondition(texts(host).last == "Back" && delivered(guest))
+    host.paused()
+    Air.now += 500
+    host.resumed() // too short to matter
+    precondition(host.status == .together)
+    finish(host, guest)
+    print("PASS  Out of range, waiting messages, a stuck transfer and switching apps")
+}
+
+func restarts() {
+    for hostRestarts in [true, false] {
+        var host = phone("Sana", true), guest = phone("Arun", false)
+        Air.step(3_000, host, guest)
+        say("Hello", host)
+        say("Hi", guest)
+        Air.step(1_000, host, guest)
+        // One app is closed without leaving, then opened again.
+        let gone = hostRestarts ? host : guest
+        Air.outOfRange()
+        gone.leave()
+        if hostRestarts { host = phone("Sana", true) } else { guest = phone("Arun", false) }
+        Air.step(4_000, host, guest, gone)
+        together(host, guest)
+        let kept = hostRestarts ? guest : host, fresh = hostRestarts ? host : guest
+        precondition(kept.messages.count == 2 && fresh.messages.isEmpty)
+        say("Again", fresh)
+        say("Welcome back", kept)
+        Air.step(2_000, host, guest)
+        precondition(kept.messages.count == 4 && fresh.messages.count == 2 && delivered(kept) && delivered(fresh))
+        precondition(Set(kept.messages.map(\.id)).count == 4)
+        finish(host, guest)
+    }
+    print("PASS  Either app restarting, with the other phone keeping its messages")
+}
+
+func leaving() {
+    var host = phone("Sana", true), guest = phone("Arun", false)
+    Air.step(3_000, host, guest)
+    say("Bye", host)
+    Air.step(1_000, host, guest)
+    host.leave()
+    cleared(host)
+    Air.step(1_500, host, guest)
+    precondition(guest.status == .closed && guest.notice == "Sana closed the room." && texts(guest) == ["Bye"])
+    precondition(!guest.canSend)
+    finish(host, guest)
+    // Leave, then straight back in.
+    host = phone("Sana", true)
+    guest = phone("Arun", false)
+    Air.step(3_000, host, guest)
+    guest.leave()
+    guest.enter()
+    Air.step(5_000, host, guest)
+    together(host, guest)
+    precondition(guest.messages.isEmpty)
+    finish(host, guest)
+    print("PASS  The host closing the room, the guest leaving and coming straight back")
+}
+
+func bluetooth() {
+    Air.bluetoothOff = true
+    let host = phone("Sana", true)
+    precondition(host.room != nil && host.problem?.contains("Turn on Bluetooth") == true)
+    Air.step(5_000, host)
+    Air.bluetoothOff = false
+    Air.step(2_500, host)
+    precondition(host.status == .waiting && host.problem == nil)
+    let guest = phone("Arun", false)
+    Air.overflow = true
+    Air.step(2_000, host, guest)
+    together(host, guest)
+    let radio = Air.hosts.last { $0.picked != nil }!, scan = Air.centrals.last { $0.linkedTo != nil }!
+    let outsider = CBCentral(), first = radio.picked!, characteristics = radio.service!.characteristics!
     let rx = characteristics.first { $0.properties.contains(.write) }!
     let tx = characteristics.first { $0.properties.contains(.notify) }!
-    radio.delegate?.peripheralManager(radio,central:outsider,didSubscribeTo:tx)
-    let bad = CBATTRequest(central:outsider,characteristic:rx,offset:0,value:Data([1,0,1]))
+    radio.delegate?.peripheralManager(radio, central: outsider, didSubscribeTo: tx)
+    let bad = CBATTRequest(central: outsider, characteristic: rx, offset: 0, value: Data([1, 0, 1, 1]))
     let prior = Air.responses
-    radio.delegate?.peripheralManager(radio,didReceiveWrite:[bad,bad])
-    precondition(radio.answer == .writeNotPermitted && Air.responses == prior+1)
-    let invalid = CBATTRequest(central:first,characteristic:rx,offset:2,value:Data([1,0,1]))
-    radio.delegate?.peripheralManager(radio,didReceiveWrite:[invalid])
+    radio.delegate?.peripheralManager(radio, didReceiveWrite: [bad, bad])
+    precondition(radio.answer == .writeNotPermitted && Air.responses == prior + 1)
+    let shifted = CBATTRequest(central: first, characteristic: rx, offset: 2, value: Data([1, 0, 1, 1]))
+    radio.delegate?.peripheralManager(radio, didReceiveWrite: [shifted])
     precondition(radio.answer == .invalidOffset)
-    radio.delegate?.peripheralManager(radio,central:outsider,didUnsubscribeFrom:tx)
-    precondition(host.active)
-    Air.drops = 1
-    let full = String(repeating:"🫖",count:40)
-    host.send(full)
-    Air.step(600,host,guest)
-    precondition(guest.notes?.received == nil && host.notes?.delivery == .waiting)
-    Air.step(2_000,host,guest)
-    precondition(guest.notes?.received?.body == full && host.notes?.delivery == .delivered)
-    guest.send("At the door")
-    host.send("Here?")
-    Air.step(500,host,guest)
-    precondition(host.notes?.received?.body == "At the door" && guest.notes?.received?.body == "Here?")
-    precondition(host.notes?.delivery == .delivered && guest.notes?.delivery == .delivered)
-    precondition(Air.pauses > 0 && Air.writes > 0)
-    Air.step(16_000,host,guest)
-    precondition(host.notes?.sent == nil && host.notes?.received == nil && guest.notes?.received == nil)
-    host.editDraft("Unsent")
-    guest.editDraft("Not sent")
-    host.editDraft(String(repeating: "a", count: 75_000))
-    precondition(host.draft == "Unsent" && host.oversizedEdit)
-    host.send(host.draft)
-    Air.step(500,host,guest)
-    precondition(guest.notes?.received == nil && host.notes?.sent == nil)
-    host.keepDraft()
-    host.editDraft(full)
-    precondition(host.draft == full && !host.oversizedEdit)
-    host.editDraft(full + "!")
-    precondition(host.draft == full && host.oversizedEdit)
-    host.editDraft("Unsent")
-    precondition(!host.oversizedEdit)
-    guest.leave(background:false)
-    Air.drain()
-    cleared(guest); cleared(host)
-    Air.reset()
-    print("PASS  Mutual comparison, drops, queue pressure, outsider rejection, simultaneous notes, expiry and exit")
-}
-
-func interruptions() {
-    var (host,guest) = linked()
-    Air.stall = true
-    guest.send("At the door")
-    Air.step(4_200,host,guest)
-    cleared(guest); cleared(host)
-    Air.reset()
-    (host,guest) = linked()
-    guest.send("Unfinished")
-    host.finish()
-    Air.drain()
-    cleared(host); cleared(guest)
-    Air.reset()
-    let p = phone("A","B")
-    Air.lateAd = true
-    p.transmit(.manual)
-    Air.step(3_600,p)
-    cleared(p)
-    Air.reset()
-    let single = phone("A","B",.join)
-    Air.step(90_000,single)
-    cleared(single)
-    Air.reset()
-    let alone = phone("A","B")
-    Air.step(300_000,alone)
-    cleared(alone)
-    Air.reset()
-    let lost = phone("A","B")
-    let scan = Air.centrals[0]
+    radio.delegate?.peripheralManager(radio, central: outsider, didUnsubscribeFrom: tx)
+    together(host, guest)
+    // Bluetooth is switched off in the middle of a chat.
     scan.state = .poweredOff
-    scan.isScanning = false
+    Air.bluetoothOff = true
     scan.delegate?.centralManagerDidUpdateState(scan)
-    cleared(lost)
-    Air.reset()
-    CBManager.authorization = .notDetermined
-    let setup = phone("A","B")
-    precondition(!setup.active && !setup.checking && !Air.centrals[0].isScanning)
-    setup.leave(background:true)
-    cleared(setup)
-    Air.reset()
-    CBManager.authorization = .denied
-    let denied = phone("A","B")
-    precondition(!denied.active && !denied.feedback.isEmpty && Air.centrals.isEmpty)
-    CBManager.authorization = .allowedAlways
-    print("PASS  Stalled write, host exit, missing advertising callback, timeouts, power loss and permission gate")
+    precondition(guest.problem != nil && guest.status == .reconnecting)
+    Air.bluetoothOff = false
+    Air.outOfRange()
+    Air.step(5_000, host, guest)
+    together(host, guest)
+    precondition(guest.problem == nil)
+    finish(host, guest)
+
+    for bad in [SavedRoom(name: "", room: "A"), SavedRoom(name: "Sana", room: " "),
+                SavedRoom(name: "Sana", room: "A", password: String(repeating: "x", count: 65))] {
+        let app = SessionModel(saved: bad, clock: { Air.now })
+        app.enter()
+        precondition(app.room == nil && !app.notice.isEmpty && Air.hosts.isEmpty)
+    }
+    print("PASS  Bluetooth off and on, other devices kept out, and missing details explained")
 }
 
-func singleWrite() {
-    Air.valueLimit = 182
-    let (host,guest) = linked()
-    let baseline = Air.writes
-    guest.send("OK")
-    Air.step(500,host,guest)
-    precondition(host.notes?.received?.body == "OK" && guest.notes?.delivery == .delivered)
-    precondition(Air.writes - baseline == 1)
-    let before = Air.tx - Air.pauses
-    host.send(String(repeating: "a", count: 160))
-    Air.step(500,host,guest)
-    precondition(host.notes?.delivery == .delivered && guest.notes?.received?.body.utf8.count == 160)
-    precondition(Air.tx - Air.pauses - before == 1)
-    host.finish()
-    Air.drain()
-    cleared(guest)
-    Air.reset()
-    print("PASS  One Bluetooth value for OK and for the 160-byte maximum on a 182-byte link")
-}
-
-func chat() {
-    var onHost = 0, onGuest = 0
-    let host = phone("Sana","Arun",.host,timer:.thirtyFive,onIncoming:{ onHost += 1 })
-    let guest = phone("Arun","Sana",.join,onIncoming:{ onGuest += 1 })
-    Air.step(2_000,host,guest)
-    let a = host.notes!, b = guest.notes!
-    precondition(a.timer == .thirtyFive && b.timer == .thirtyFive)
-    host.confirm()
-    guest.confirm()
-    Air.step(3_500,host,guest)
-    precondition(a.ready && b.ready && onHost == 0 && onGuest == 0)
-    Air.drops = 1 // lose one part of the receipt to force a retransmission
-    guest.send("OK")
-    Air.step(600,host,guest)
-    precondition(onHost == 1 && onGuest == 0 && b.delivery == .waiting)
-    Air.step(2_000,host,guest)
-    precondition(onHost == 1 && onGuest == 0 && b.delivery == .delivered)
-    guest.send("OK")
-    Air.step(600,host,guest)
-    precondition(onHost == 2 && a.messages.count == 2)
-    host.nudges = false
-    host.resetCheck()
-    guest.send("Muted")
-    host.send("Yes")
-    Air.step(500,host,guest)
-    precondition(onHost == 2 && onGuest == 1 && a.messages.count == 4 && b.messages.count == 4)
-    Air.step(31_500,host,guest)
-    precondition(a.messages.count == 3 && b.messages.count == 3)
-    Air.step(4_000,host,guest)
-    precondition(a.messages.isEmpty && b.messages.isEmpty && onHost == 2 && onGuest == 1)
-    host.nudges = true
-    guest.send("Last")
-    Air.step(500,host,guest)
-    precondition(onHost == 3)
-    host.editDraft("Typing")
-    host.leave(background: true)
-    Air.drain()
-    precondition(a.messages.isEmpty && b.messages.isEmpty)
-    cleared(host); cleared(guest)
-    Air.reset()
-    let (x,y) = linked()
-    precondition(x.notes?.timer == .fifteen && y.notes?.timer == .fifteen)
-    Air.step(300_000,x,y)
-    cleared(x); cleared(y)
-    Air.reset()
-    print("PASS  Both timers, independent bubbles, one tap per arrival, muted taps, repeats, exit and automatic room expiry")
-}
-
-presence()
-notes()
-interruptions()
-singleWrite()
-chat()
+meeting()
+passwords()
+chatting()
+dropouts()
+restarts()
+leaving()
+bluetooth()

@@ -3,6 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 trial=".build/RadioTrial"
 dest="$trial/Sources/RadioTrial"
+rm -rf "$dest"
 mkdir -p "$dest"
 cp Tools/RadioHarness/Package.swift "$trial/"
 cp Sources/RoomtoneCore/*.swift Tools/RadioHarness/{StandIns,main}.swift "$dest/"

@@ -1,43 +1,62 @@
 import Foundation
 import Combine
-import CoreBluetooth
 
-/// All user interaction, timers and Bluetooth callbacks share the main queue.
-/// The view owns this object. There is no account store or history database.
+/// What the phone remembers between visits, so a room agreed on beforehand is
+/// ready when there is no internet.
+struct SavedRoom: Equatable {
+    var name = "", room = "", password = ""
+    var hosting = true
+}
+
+/// The room the person is in. Taps, timers and Bluetooth all run on the main
+/// queue. Messages live only here and are gone after leaving.
 final class SessionModel: ObservableObject {
-    enum Mode: String, CaseIterable { case notes = "Notes", presence = "Presence" }
-    enum Role: String, CaseIterable { case host = "Host", join = "Join" }
+    enum Status: Equatable {
+        case starting   // Bluetooth is getting ready
+        case waiting    // nobody else here yet
+        case joining    // found each other, opening the room
+        case together
+        case reconnecting
+        case closed     // the host left
+    }
 
-    @Published var mode = Mode.notes
-    @Published var role = Role.host
-    @Published var messageTimer = MessageTimer.fifteen
-    @Published var nudges = true
-    @Published var name = ""
-    @Published var partner = ""
-    @Published var room = ""
-    @Published private(set) var draft = ""
-    @Published private(set) var oversizedEdit = false
-    @Published var code = SignalCode.words
-    @Published var letter = 1
-    @Published private(set) var checking = false
-    @Published private(set) var active = false
-    @Published private(set) var listening = false
-    @Published private(set) var measuring = false
-    @Published private(set) var feedback = ""
-    @Published private(set) var status = ""
-    @Published private(set) var time = 0
+    @Published var saved: SavedRoom
+    @Published var draft = ""
+    @Published var taps = true
+    @Published private(set) var tooLong = false
+    @Published private(set) var room: Room?
+    @Published private(set) var status = Status.starting
+    @Published private(set) var messages: [RoomSession.Message] = []
+    @Published private(set) var partner: String?
+    @Published private(set) var safetyNumber: String?
+    /// Something the person should read, on the first screen or in the room.
+    @Published private(set) var notice = ""
+    /// Bluetooth is off or not allowed. Clears by itself once that is fixed.
+    @Published private(set) var problem: String?
+    /// True after a while without finding anyone.
+    @Published private(set) var stillLooking = false
 
-    private(set) var notes: NoteSession?
-    private(set) var sender = SignalSender()
-    private(set) var reader = SignalReader()
-    private(set) var meter = RangeMeter()
+    var hosting: Bool { saved.hosting }
+
+    private var me = ""
+    private var session: RoomSession?
     private var link: BluetoothLink?
+    private var goodbye: (link: BluetoothLink, until: Int)?
     private var timer: Timer?
-    private var end = 0
+    private var lastDraft = ""
+    private var freshLink = false
+    private var linkedAt: Int?
+    private var retryAt: Int?
+    private var lookingSince = 0
+    private var pausedAt: Int?
     private let clock: () -> Int
+    private let remember: (SavedRoom) -> Void
     private let onIncoming: () -> Void
 
-    init(onIncoming: @escaping () -> Void = {}, clock: (() -> Int)? = nil) {
+    init(saved: SavedRoom = SavedRoom(), remember: @escaping (SavedRoom) -> Void = { _ in },
+         onIncoming: @escaping () -> Void = {}, clock: (() -> Int)? = nil) {
+        self.saved = saved
+        self.remember = remember
         self.onIncoming = onIncoming
         let epoch = ContinuousClock.now
         self.clock = clock ?? {
@@ -46,246 +65,255 @@ final class SessionModel: ObservableObject {
         }
     }
 
-    var needsPermission: Bool { CBManager.authorization == .notDetermined }
-    var until: Int { notes?.deadline ?? end }
-    var remaining: Int { max(0, until - time) }
-    var roomTime: String {
-        let seconds = (remaining + 999) / 1_000
-        return String(format: "%d:%02d", seconds / 60, seconds % 60)
-    }
-    var controlling: Bool { listening && sender.idle }
-    var seen: Bool { measuring ? meter.recent(time) : reader.recent(time) }
-    var focusedPlan: SignalPlan? { measuring ? .train : code.plan(letter) }
-
-    func checkBluetooth() {
-        guard !active, !checking else { return }
-        feedback = ""
-        checking = true
-        link = BluetoothLink(role: .check, clock: clock) { [weak self] in self?.handle($0) }
-        link?.start()
+    /// A message to send people beforehand. Nil until the room has a name.
+    var invitation: String? {
+        guard let room = room ?? (try? Room(saved.room, password: saved.password)) else { return nil }
+        let password = room.password.isEmpty ? "" : "\nPassword: \(room.password)"
+        return "Let’s talk on Roomtone. It works nearby without internet.\nRoom: \(room.name)\(password)\n"
+            + "Open Roomtone, choose Join and enter these."
     }
 
-    func begin() {
-        guard !active, !checking else { return }
-        if needsPermission { checkBluetooth(); return }
-        guard CBManager.authorization == .allowedAlways else {
-            feedback = "Allow Roomtone under Settings › Privacy & Security › Bluetooth."
+    func enter() {
+        guard room == nil else { return }
+        guard let name = PersonName.clean(saved.name) else {
+            notice = "Enter your name, up to \(PersonName.limit) characters."
             return
         }
-        let id: Identity
-        do {
-            id = try Identity(name, partner, code: room, for: mode == .presence ? .presence : .notes)
-        } catch Identity.Invalid.names {
-            feedback = "Choose two different names, each with a letter or digit and up to 24 characters."
+        let next: Room
+        do { next = try Room(saved.room, password: saved.password) }
+        catch Room.Invalid.password {
+            notice = "Use a password of up to \(Room.passwordLimit) characters."
             return
         } catch {
-            feedback = "Enter the same six digits on both phones."
+            notice = "Enter a room name, up to \(Room.nameLimit) characters."
             return
         }
-        name = id.mine
-        partner = id.partner
-        room = ""
-        feedback = ""
-        status = "Starting Bluetooth…"
-        time = clock()
-        end = time + 300_000
-        let task: BluetoothLink.Role = mode == .presence ? .presence : (role == .host ? .host : .join)
-        if mode == .notes {
-            // The joiner accepts either duration, displayed before confirmation.
-            notes = NoteSession(id, now: time, timer: role == .host ? messageTimer : .thirtyFive)
-        }
-        active = true
-        link = BluetoothLink(role: task, local: id.transmit, remote: id.receive, clock: clock) {
-            [weak self] in self?.handle($0)
-        }
+        me = name
+        saved.name = name
+        saved.room = next.name
+        saved.password = next.password
+        remember(saved)
+        finishGoodbye()
+        room = next
+        notice = ""
+        status = .starting
+        lookingSince = clock()
+        startTimer()
+        connect()
+    }
+
+    private func startTimer() {
+        guard timer == nil else { return }
         let timer = Timer(timeInterval: 0.1, repeats: true) { [weak self] _ in self?.tick() }
-        timer.tolerance = 0.01
+        timer.tolerance = 0.02
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
+    }
+
+    private func connect() {
+        guard let room else { return }
+        link?.close()
+        retryAt = nil
+        linkedAt = nil
+        link = BluetoothLink(role: hosting ? .host : .guest, room: room.id, clock: clock) {
+            [weak self] in self?.handle($0)
+        }
         link?.start()
     }
 
     private func handle(_ event: BluetoothLink.Event) {
+        guard let room else { return }
         let now = clock()
         switch event {
-        case .checked:
-            link?.close()
-            link = nil
-            checking = false
-            feedback = "Bluetooth is on. Start when your partner is ready."
-        case .failure(let reason):
-            if checking {
-                link = nil
-                checking = false
-                feedback = reason
-            } else if active { finish(reason) }
-        default:
-            guard active else { return }
-            switch event {
-            case .listening: listening = true; status = "Listening"
-            case .hosting: status = "Waiting for \(partner)"
-            case .searching: status = "Looking for \(partner)"
-            case .connecting: status = "Opening the link…"
-            case .connected: status = "Exchanging temporary keys…"
-            case .seen:
-                if measuring { meter.observe(now) } else { reader.observe(now) }
-            case .onAir: perform(sender.didStart(now))
-            case .packet(let data):
-                if notes?.receive(data, at: now) == true && nudges { onIncoming() }
-            default: break
+        case .waiting:
+            problem = nil
+            status = session?.state == .together ? .reconnecting : .waiting
+        case .connecting:
+            if session?.state != .together { status = .joining }
+        case .connected:
+            problem = nil
+            linkedAt = now
+            freshLink = true
+            stillLooking = false
+            if let session, session.state == .together {
+                session.resume(at: now)
+                status = .together
+            } else {
+                meet(in: room, at: now)
             }
-            tick(refresh: true)
+        case .packet(let data):
+            // After a break the other phone may have started over. Meet again.
+            if freshLink, data.first == Frame.commitment, session?.state == .together { meet(in: room, at: now) }
+            receive(data, at: now)
+        case .lost(let reason):
+            link = nil
+            linkedAt = nil
+            problem = reason
+            retryAt = now + (reason == nil ? 300 : 2_000)
+            if status != .closed { status = session?.state == .together ? .reconnecting : .waiting }
+        }
+        tick()
+    }
+
+    private func meet(in room: Room, at now: Int) {
+        session = RoomSession(room, role: hosting ? .host : .guest, me: me, now: now, history: messages)
+        status = .joining
+    }
+
+    private func receive(_ data: Data, at now: Int) {
+        guard let session else { return }
+        switch session.receive(data, at: now) {
+        case .nothing: break
+        case .entered:
+            freshLink = false
+            notice = ""
+            status = .together
+        case .message:
+            freshLink = false
+            if taps { onIncoming() }
+        case .refused:
+            if hosting {
+                notice = "Someone tried to join with a different password."
+            } else {
+                let hint = saved.password.isEmpty ? "This room needs a password." : "That password doesn’t match this room."
+                leave(hint)
+            }
+        case .left:
+            let name = session.partner ?? "The other person"
+            sync()
+            self.session = nil
+            if hosting {
+                notice = "\(name) left the room."
+                partner = nil
+                lookingSince = now
+                status = .waiting
+                connect()
+            } else {
+                notice = "\(name) closed the room."
+                status = .closed
+                link?.close()
+                link = nil
+            }
         }
     }
 
-    func tick(refresh: Bool = false) {
-        guard active else { return }
+    func tick() {
         let now = clock()
-        if now >= until || notes?.closed == true {
-            finish(mode == .notes && notes?.ready != true
-                ? "The meeting expired. Check the names, code and roles, then retry."
-                : "Five minutes elapsed. Session cleared.")
+        if let goodbye, now >= goodbye.until { finishGoodbye() }
+        guard room != nil else {
+            if goodbye == nil { timer?.invalidate(); timer = nil }
             return
         }
         link?.checkProgress()
-        guard active else { return }
-        let before = sender.phase
-        let lastResult = reader.result?.expires
-        let visible = notes?.messages.count
-        let delivery = notes?.delivery
-        if let notes {
-            notes.advance(now)
-            if let link, link.canSend, let packet = notes.nextPacket(at: now) { link.send(packet) }
-        } else {
-            reader.advance(now)
-            perform(sender.advance(now))
+        if let retryAt, now >= retryAt, status != .closed { connect() }
+        if let session {
+            session.advance(now)
+            if session.state == .meeting || session.state == .refused, let linkedAt, now - linkedAt >= 15_000 { connect() }
+            else if let link, link.canSend, let packet = session.nextPacket(at: now) { link.send(packet) }
         }
-        guard active else { return }
-        if refresh || before != sender.phase || lastResult != reader.result?.expires
-            || visible != notes?.messages.count
-            || delivery != notes?.delivery || now / 250 != time / 250 {
-            time = now
-        }
+        let alone = status == .waiting || status == .reconnecting
+        if alone, now - lookingSince >= 20_000 { if !stillLooking { stillLooking = true } }
+        else if !alone { lookingSince = now; if stillLooking { stillLooking = false } }
+        sync()
     }
 
-    private func perform(_ action: SignalSender.Action) {
-        switch action {
-        case .none: break
-        case .start: link?.announce()
-        case .stop: link?.quiet()
-        case .failed: finish("Bluetooth didn’t start the burst in time. Trial cleared.")
-        }
-    }
-
-    func switchRange(_ on: Bool) {
-        guard active, controlling, measuring != on else { return }
-        meter = RangeMeter()
-        reader = SignalReader()
-        feedback = ""
-        measuring = on
-    }
-
-    func resetMeter() {
-        guard measuring, controlling else { return }
-        meter = RangeMeter()
-        feedback = ""
-        time = clock()
-    }
-
-    func transmit(_ plan: SignalPlan?) {
-        guard active, listening, let plan else { return }
-        let now = clock()
-        let action = sender.begin(plan, now: now, until: end)
-        guard action == .start else {
-            feedback = "Wait for the current signal to finish, or start a fresh trial for more time."
+    /// Publish only what changed, so the screen redraws when it has to.
+    private func sync() {
+        guard let session else {
+            if safetyNumber != nil { safetyNumber = nil }
             return
         }
-        feedback = ""
-        time = now
-        perform(action)
+        if messages != session.messages { messages = session.messages }
+        if let name = session.partner, partner != name { partner = name }
+        if session.state != .meeting, safetyNumber != session.safetyNumber { safetyNumber = session.safetyNumber }
     }
 
-    func quiet() {
-        let now = clock()
-        perform(sender.stop(now))
-        time = now
-    }
+    // MARK: Writing
 
-    func resetCheck() {
-        notes?.resetCheck()
-        time = clock()
-    }
-
-    func confirm() {
-        do {
-            _ = try notes?.confirm(at: clock())
-            tick(refresh: true)
-        } catch { finish("Couldn’t verify this session. Please start again.") }
-    }
-
-    func editDraft(_ next: String) {
-        guard active, notes?.ready == true else { return }
-        guard NoteText.fits(next) else {
-            oversizedEdit = true
+    /// The Send key adds a line break to this kind of text field. Treat it as Send.
+    func draftChanged(_ next: String) {
+        guard next != lastDraft else { return }
+        let breaks = next.filter(\.isNewline).count
+        let joined = next.filter { !$0.isNewline }
+        if breaks == 1, !lastDraft.isEmpty, joined == lastDraft || (next.last?.isNewline == true && abs(joined.count - lastDraft.count) < 20) {
+            lastDraft = joined
+            draft = joined
+            send()
             return
         }
-        oversizedEdit = false
-        draft = next
-    }
-
-    func keepDraft() { oversizedEdit = false }
-
-    func send(_ text: String) {
-        guard !oversizedEdit, let notes else { return }
-        do {
-            if try notes.send(text, at: clock()) {
-                draft = ""
-                feedback = ""
-            } else {
-                feedback = "Check the note length, remaining time and previous receipt."
-            }
-            tick(refresh: true)
-        } catch { finish("Couldn’t send this note. Please start again.") }
-    }
-
-    func leave(background: Bool) {
-        if active { finish("Session cleared when you left.") }
-        else if background {
-            if checking { link?.close(); link = nil; checking = false }
-            name = ""
-            partner = ""
-            room = ""
-            draft = ""
-            oversizedEdit = false
+        guard RoomText.fits(next) else {
+            tooLong = true
+            draft = lastDraft
+            return
         }
+        tooLong = false
+        lastDraft = breaks == 0 ? next : next.split(whereSeparator: \.isNewline).joined(separator: " ")
+        if draft != lastDraft { draft = lastDraft }
     }
 
-    func finish(_ reason: String = "Session cleared.") {
-        timer?.invalidate()
-        timer = nil
-        link?.close()
-        link = nil
-        notes?.close()
-        notes = nil
-        sender = SignalSender()
-        reader = SignalReader()
-        meter = RangeMeter()
-        name = ""
-        partner = ""
-        room = ""
+    var canSend: Bool {
+        (status == .together || status == .reconnecting) && !RoomText.clean(draft).isEmpty
+    }
+
+    func send() {
+        guard canSend, session?.send(draft, at: clock()) == true else { return }
+        lastDraft = ""
         draft = ""
-        oversizedEdit = false
-        status = ""
-        listening = false
-        active = false
-        measuring = false
-        checking = false
-        messageTimer = .fifteen
-        nudges = true
-        code = .words
-        letter = 1
-        end = 0
-        time = 0
-        feedback = reason
+        tooLong = false
+        tick()
+    }
+
+    // MARK: Leaving
+
+    func leave(_ reason: String = "") {
+        guard room != nil else { return }
+        let now = clock()
+        if let session, session.state == .together, let link, link.canSend {
+            session.leave()
+            if let farewell = session.nextPacket(at: now) { link.send(farewell) }
+            // Give the last frame a moment to go out before closing.
+            goodbye = (link, now + 500)
+            startTimer()
+        } else {
+            link?.close()
+        }
+        link = nil
+        session = nil
+        room = nil
+        messages = []
+        partner = nil
+        safetyNumber = nil
+        problem = nil
+        draft = ""
+        lastDraft = ""
+        tooLong = false
+        stillLooking = false
+        retryAt = nil
+        linkedAt = nil
+        freshLink = false
+        status = .starting
+        notice = reason
+    }
+
+    private func finishGoodbye() {
+        goodbye?.link.close()
+        goodbye = nil
+    }
+
+    // MARK: Switching apps
+
+    /// The system pauses Bluetooth while another app is in front.
+    func paused() {
+        if room != nil, pausedAt == nil { pausedAt = clock() }
+    }
+
+    /// Start a clean connection. The messages and the room are still here.
+    func resumed() {
+        guard let since = pausedAt else { return }
+        pausedAt = nil
+        guard room != nil, status != .closed, clock() - since >= 1_000 else { return }
+        lookingSince = clock()
+        connect()
+        if session?.state == .together { status = .reconnecting }
     }
 }

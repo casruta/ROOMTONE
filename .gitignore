@@ -1,8 +1,6 @@
 # Local signing credentials and app provisioning
 *.p12
 *.pfx
-*.jks
-*.keystore
 *.mobileprovision
 *.provisionprofile
 *.p8
@@ -10,7 +8,6 @@
 *.key
 .env
 .env.*
-local.properties
 
 # Build products and developer state
 out/
@@ -20,10 +17,8 @@ DerivedData/
 xcuserdata/
 *.xcuserstate
 *.class
-.gradle/
 node_modules/
 __pycache__/
 *.pyc
 .DS_Store
 scratch/
-nearby-*.png

@@ -49,20 +49,16 @@ struct RoomtoneMark: View {
 }
 
 struct ActionStyle: ButtonStyle {
-    enum Kind { case primary, soft, mint }
-    var kind: Kind = .primary
     @Environment(\.isEnabled) private var enabled
-    init(_ kind: Kind = .primary) { self.kind = kind }
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.body.weight(.semibold))
             .multilineTextAlignment(.center)
-            .foregroundStyle(kind == .primary ? Ink.onAction : Ink.text)
+            .foregroundStyle(Ink.onAction)
             .padding(.horizontal, 10).padding(.vertical, 11)
             .frame(maxWidth: .infinity, minHeight: 49)
-            .background(kind == .primary ? Ink.action : (kind == .mint ? Ink.mint : Ink.soft),
-                        in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(Ink.action, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .opacity(enabled ? (configuration.isPressed ? 0.75 : 1) : 0.44)
             .contentShape(Rectangle())
     }
@@ -87,42 +83,7 @@ struct Kicker: View {
 }
 
 extension View {
-    func panel(_ color: Color = Ink.panel) -> some View {
-        self.padding(18).frame(maxWidth: .infinity, alignment: .leading)
-            .background(color, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-    }
     @ViewBuilder func roundedIfAvailable() -> some View {
         if #available(iOS 16.1, *) { self.fontDesign(.rounded) } else { self }
     }
-    @ViewBuilder func disableWritingTools() -> some View {
-        #if compiler(>=6.0)
-        if #available(iOS 18, *) { self.writingToolsBehavior(.disabled) } else { self }
-        #else
-        self
-        #endif
-    }
-    func privateEntry() -> some View {
-        autocorrectionDisabled()
-            .textInputAutocapitalization(.never)
-            .textContentType(nil)
-            .disableWritingTools()
-            .privacySensitive()
-    }
-}
-
-struct QuickWords: View {
-    let action: (Int) -> Void
-    @Environment(\.dynamicTypeSize) private var size
-    var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: size >= .xLarge ? 2 : 4), spacing: 8) {
-            ForEach(SignalCode.wordsList.indices, id: \.self) { index in
-                Button(SignalCode.wordsList[index]) { action(index) }
-                    .buttonStyle(ActionStyle(.soft))
-            }
-        }
-    }
-}
-
-func secondsLeft(_ milliseconds: Int) -> String {
-    "\(max(0, (milliseconds + 999) / 1_000)) s"
 }
