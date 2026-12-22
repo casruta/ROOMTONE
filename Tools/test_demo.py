@@ -3,7 +3,7 @@ from pathlib import Path
 import os
 from playwright.sync_api import sync_playwright
 
-page_url = (Path(__file__).resolve().parent / 'Roomtone-Demo.html').as_uri()
+page_url = (Path(__file__).resolve().parents[1] / 'docs/demo.html').as_uri()
 shots = os.environ.get('ROOMTONE_SCREEN_DIR')
 
 with sync_playwright() as play:

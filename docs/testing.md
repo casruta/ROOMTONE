@@ -33,7 +33,7 @@ The phone that joined measures the Bluetooth signal every two seconds and smooth
 ```sh
 swift test
 bash Tools/exercise-radio.sh
-python3 Documentation/test_demo.py
+python3 Tools/test_demo.py
 ```
 
 On Linux, set `ROOMTONE_CRYPTO_PATH` to a local copy of swift-crypto 3.8.0 to work offline. The demo check needs Python Playwright and Chromium, with `CHROMIUM` set to its location if needed.
