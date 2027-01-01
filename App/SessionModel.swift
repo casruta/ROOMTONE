@@ -179,7 +179,8 @@ final class SessionModel: ObservableObject {
         let average = strength.map { $0 * 0.6 + value * 0.4 } ?? value
         strength = average
         if average <= Self.weakBelow { weak = true } else if average >= Self.strongAbove { weak = false }
-        session?.report(weak ? .weak : .good, at: now)
+        // The app runs on for a few seconds in the background. Keep saying it is away.
+        if pausedAt == nil { session?.report(weak ? .weak : .good, at: now) }
     }
 
     // Starting points for a phone in the hand. Tune them after trying real phones.
