@@ -233,6 +233,17 @@ func range() {
         away.resumed()
         Air.step(300, host, guest)
         precondition(here.range == .good && here.status == .together)
+        // The app keeps running for a few seconds. Measuring the signal must not say it is back.
+        away.paused()
+        Air.step(5_000, host, guest)
+        precondition(here.range == .away && here.status == .together)
+        Air.outOfRange()
+        Air.step(5_000, here)
+        precondition(here.range == .away)
+        away.resumed()
+        Air.step(3_000, host, guest)
+        together(host, guest)
+        precondition(host.range == .good && guest.range == .good)
     }
     precondition(nudges.count == 2)
     finish(host, guest)
